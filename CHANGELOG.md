@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.4.0
 
 - History shows the people in a commit's `Co-authored-by` trailers next to the author: the author and the first co-author by name, and "+n" for the others. The tooltip lists everyone with their email, and the commit details have a "Co-authors" row
 - The `author:` search also finds commits where the name or email is a co-author's
