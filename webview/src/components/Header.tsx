@@ -58,6 +58,7 @@ const PANEL_MENU: MenuEntry[][] = [
   [
     { command: 'twigline.panel.fetch', label: () => t('menu.fetch') },
     { command: 'twigline.panel.pushBranches', label: () => t('menu.pushBranches') },
+    { command: 'twigline.panel.deleteRemoteBranches', label: () => t('menu.deleteRemoteBranches') },
   ],
   [
     { command: 'twigline.panel.branch', label: () => t('menu.branch') },

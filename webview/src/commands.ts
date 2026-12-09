@@ -93,6 +93,9 @@ export async function handleCommand(command: string, ctx: Ctx): Promise<void> {
     case 'twigline.panel.pushBranches':
       openDialog('pushBranches');
       return;
+    case 'twigline.panel.deleteRemoteBranches':
+      openDialog('remoteBranchDelete');
+      return;
     case 'twigline.panel.branch':
       openDialog('branch');
       return;
@@ -240,14 +243,10 @@ export async function handleCommand(command: string, ctx: Ctx): Promise<void> {
       if (ref && remote && ref.startsWith(`${remote}/`)) uiAction({ kind: 'createPullRequest', remote, branch: ref.slice(remote.length + 1) });
       return;
     }
-    case 'twigline.remoteBranch.delete': {
-      const remote = str(ctx.remote) ?? ref?.split('/')[0];
-      if (!ref || !remote) return;
-      const branch = ref.slice(remote.length + 1);
-      const ok = await confirm({ title: t('cmd.deleteRemoteBranchTitle'), message: tRich('cmd.deleteRemoteBranch', mark(ref)), okLabel: t('delete'), danger: true });
-      if (ok) await runOp({ kind: 'remoteBranch/delete', remote, branch }, { success: t('cmd.deleted', ref) });
+    // The other branches of the remote are listed too, so several can be deleted with one push
+    case 'twigline.remoteBranch.delete':
+      openDialog('remoteBranchDelete', { remote: str(ctx.remote) ?? ref?.split('/')[0], names: ref ? [ref] : [] });
       return;
-    }
 
     // ---- remote ----
     case 'twigline.remote.fetch': {
@@ -260,6 +259,9 @@ export async function handleCommand(command: string, ctx: Ctx): Promise<void> {
       return;
     case 'twigline.remote.edit':
       openDialog('settings', { editRemote: str(ctx.remote) });
+      return;
+    case 'twigline.remote.deleteBranches':
+      openDialog('remoteBranchDelete', { remote: str(ctx.remote) });
       return;
 
     // ---- tag ----

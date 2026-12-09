@@ -320,12 +320,60 @@ describe('OpsService', () => {
     await m.ops.run({ kind: 'branch/delete', names: ['feat'], force: false, remoteBranches: [{ remote: 'origin', branch: 'feat' }] });
     expect(r.git(['for-each-ref', '--format=%(refname)', 'refs/heads/feat', 'refs/remotes/origin/feat'])).toBe('');
 
-    await m.ops.run({ kind: 'remoteBranch/delete', remote: 'origin', branch: 'other' });
+    await m.ops.run({ kind: 'remoteBranch/delete', remote: 'origin', branches: ['other'] });
     expect(r.git(['for-each-ref', '--format=%(refname)', 'refs/remotes/origin/other'])).toBe('');
 
     // Other failures are still reported
     r.git(['remote', 'add', 'missing', path.join(up.dir, 'nowhere')]);
-    await expect(m.ops.run({ kind: 'remoteBranch/delete', remote: 'missing', branch: 'main' })).rejects.toBeInstanceOf(GitError);
+    await expect(m.ops.run({ kind: 'remoteBranch/delete', remote: 'missing', branches: ['main'] })).rejects.toBeInstanceOf(GitError);
+  });
+
+  it('deletes several remote branches with one push, even when some are already gone on the remote', async () => {
+    const up = makeRepo({ bare: true });
+    repos.push(up);
+    const r = repo();
+    r.commit('one');
+    r.git(['remote', 'add', 'origin', up.dir]);
+    r.git(['push', '-q', 'origin', 'main', 'main:a', 'main:b', 'main:c', 'main:d']);
+    r.git(['fetch', '-q', 'origin']);
+    // git refuses the whole push when one of them is missing on the remote
+    up.git(['branch', '-D', 'b', 'd']);
+    const m = await model(r);
+
+    const dry = await m.ops.run({ kind: 'remoteBranch/delete', remote: 'origin', branches: ['a', 'b', 'c'] }, { dryRun: true });
+    expect(dry.commands).toEqual(['git push --progress --delete --end-of-options origin a b c']);
+
+    await m.ops.run({ kind: 'remoteBranch/delete', remote: 'origin', branches: ['a', 'b', 'c'] });
+    // git 2.48+ also creates the symbolic ref origin/HEAD on fetch, which is not a branch
+    const remoteBranches = () =>
+      r
+        .git(['for-each-ref', '--format=%(refname)', 'refs/remotes/origin'])
+        .trim()
+        .split('\n')
+        .filter((ref) => ref !== 'refs/remotes/origin/HEAD');
+    expect(up.git(['for-each-ref', '--format=%(refname)', 'refs/heads']).trim().split('\n')).toEqual(['refs/heads/main']);
+    expect(remoteBranches()).toEqual(['refs/remotes/origin/d', 'refs/remotes/origin/main']);
+
+    // Only missing ones: their stale refs are removed and nothing else is pushed
+    await m.ops.run({ kind: 'remoteBranch/delete', remote: 'origin', branches: ['d'] });
+    expect(remoteBranches()).toEqual(['refs/remotes/origin/main']);
+  });
+
+  it('deletes the tracked remote branches of several local branches with one push per remote', async () => {
+    const up = makeRepo({ bare: true });
+    repos.push(up);
+    const r = repo();
+    r.commit('one');
+    r.git(['remote', 'add', 'origin', up.dir]);
+    r.git(['push', '-q', 'origin', 'main']);
+    for (const b of ['x', 'y']) {
+      r.git(['branch', b]);
+      r.git(['push', '-q', '-u', 'origin', b]);
+    }
+    const m = await model(r);
+    const op: Operation = { kind: 'branch/delete', names: ['x', 'y'], force: false, remoteBranches: [{ remote: 'origin', branch: 'x' }, { remote: 'origin', branch: 'y' }] };
+    const dry = await m.ops.run(op, { dryRun: true });
+    expect(dry.commands).toEqual(['git branch -d --end-of-options x y', 'git push --progress --delete --end-of-options origin x y']);
   });
 
   it('clears the "authentication required" mark of a remote once a fetch from it gets through', async () => {

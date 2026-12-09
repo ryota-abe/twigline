@@ -31,6 +31,7 @@ export type DialogKind =
   | 'pull'
   | 'push'
   | 'pushBranches'
+  | 'remoteBranchDelete'
   | 'fetch'
   | 'branch'
   | 'merge'

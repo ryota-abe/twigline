@@ -17,7 +17,7 @@ import {
   TagDialog,
   TagPushDialog,
 } from './MiscDialogs';
-import { FetchDialog, PullDialog, PushBranchesDialog, PushDialog } from './RemoteDialogs';
+import { FetchDialog, PullDialog, PushBranchesDialog, PushDialog, RemoteBranchDeleteDialog } from './RemoteDialogs';
 
 export function Dialogs() {
   const dialog = useStore((s) => s.dialog);
@@ -34,6 +34,8 @@ export function Dialogs() {
       return <PushDialog key={key} {...p} />;
     case 'pushBranches':
       return <PushBranchesDialog key={key} />;
+    case 'remoteBranchDelete':
+      return <RemoteBranchDeleteDialog key={key} {...p} />;
     case 'fetch':
       return <FetchDialog key={key} remote={p.remote} />;
     case 'branch':

@@ -37,6 +37,8 @@ export interface RemoteInfo {
   name: string;
   fetchUrl?: string;
   pushUrl?: string;
+  /** Default branch on the remote (main for origin/main), from refs/remotes/<name>/HEAD; undefined when that is not set */
+  head?: string;
   /** Authentication failed in the periodic fetch */
   authRequired?: boolean;
 }
@@ -328,7 +330,7 @@ export type Operation =
   | { kind: 'branch/delete'; names: string[]; force: boolean; remoteBranches?: { remote: string; branch: string }[] }
   | { kind: 'branch/rename'; from: string; to: string }
   | { kind: 'branch/setUpstream'; branch: string; upstream: string | null }
-  | { kind: 'remoteBranch/delete'; remote: string; branch: string }
+  | { kind: 'remoteBranch/delete'; remote: string; branches: string[] }
   | { kind: 'merge'; ref: string; noFastForward: boolean; squash: boolean; commit: boolean; autostash?: boolean }
   | { kind: 'rebase'; onto: string; autostash: boolean; updateRefs: boolean }
   | { kind: 'cherry-pick'; shas: Sha[]; noCommit: boolean }

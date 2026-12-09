@@ -1,14 +1,15 @@
 import { useMemo, useState } from 'react';
 import type { Operation } from '../../../../shared/protocol';
-import { mark, t, tRich } from '../../i18n';
+import { mark, richLines, t, tRich } from '../../i18n';
 import { closeDialog, confirm, openDialog, runOp } from '../../store/actions';
 import { useStore } from '../../store/store';
 import { pullRequirement, pullStashPaths, pullStatus, type PullMode } from '../../util/pullStatus';
 import { cx } from '../../util/format';
+import { defaultBase, mergedRemote, remoteBranchName, remoteDeleteInfo, unmergedRemote, type RemoteDeleteInfo } from '../../util/remoteBranchDelete';
 import { pullRequestFor, pushComparePair, pushRowDefaults, pushStatus, type PushStatus } from '../../util/pushStatus';
-import { PrChip, prDone } from '../PullRequest';
+import { PrChip, prDone, prLabel, prOf } from '../PullRequest';
 import { Button, Checkbox, Empty, Icon, Select } from '../ui';
-import { Advanced, DialogShell, Field, ModeRadios, Requirement, RequirementActions, Warning, compareKey, useRefCompare, useRefCompares } from './Dialog';
+import { Advanced, DialogShell, Field, ModeRadios, Requirement, RequirementActions, Warning, compareKey, useAheadBehind, useRefCompare, useRefCompares } from './Dialog';
 import { AutostashCheckbox, StashRequirement } from './IntegrateParts';
 import { PullStatusCard } from './PullStatusCard';
 import { PushStatusCard, STATE_ICON, stateText } from './PushStatusCard';
@@ -432,6 +433,182 @@ export function FetchDialog({ remote: initial }: { remote?: string }) {
       )}
       <Checkbox checked={prune} onChange={setPrune} label={t('fetch.prune')} />
       <Checkbox checked={tags} onChange={setTags} label={t('fetch.tags')} />
+    </DialogShell>
+  );
+}
+
+/** Merged into the base, through a merged PR, or how many commits the base lacks; after the name in the list */
+function RemoteDeleteBadges({ info, base }: { info: RemoteDeleteInfo; base: string }) {
+  if (info.protected) {
+    return (
+      <span className="mini-badge" title={t(info.protected === 'default' ? 'remoteDelete.badge.defaultTitle' : 'remoteDelete.badge.baseTitle')}>
+        {t(info.protected === 'default' ? 'remoteDelete.badge.default' : 'remoteDelete.badge.base')}
+      </span>
+    );
+  }
+  return (
+    <>
+      {info.unmerged === 0 ? (
+        <span className="mini-badge ok" title={t('remoteDelete.badge.mergedTitle', base)}>
+          {t('branch.badge.merged')}
+        </span>
+      ) : info.prMerged ? (
+        <span className="mini-badge ok" title={t('remoteDelete.badge.prMergedTitle', base)}>
+          {t('remoteDelete.badge.prMerged')}
+        </span>
+      ) : (
+        info.unmerged !== undefined && (
+          <span className="mini-badge warn" title={t('remoteDelete.badge.unmergedTitle', String(info.unmerged), base)}>
+            {t('branch.badge.unmerged', String(info.unmerged))}
+          </span>
+        )
+      )}
+      {info.locals.length > 0 && (
+        <span className="mini-badge" title={t('remoteDelete.badge.localTitle', info.locals.join(', '))}>
+          {t('remoteDelete.badge.local')}
+        </span>
+      )}
+    </>
+  );
+}
+
+/**
+ * Deletes several branches of one remote with one push. The list comes from the remote-tracking refs (as of the last fetch).
+ * remote: opened from a remote in the sidebar; names: remote branches to check first (origin/feature)
+ */
+export function RemoteBranchDeleteDialog({ remote: initialRemote, names }: { remote?: string; names?: string[] }) {
+  const { snapshot, upstreamRemote } = useRemotes();
+  const prs = useStore((s) => s.pullRequests);
+  const given = snapshot.remotes.some((r) => r.name === initialRemote) ? initialRemote : undefined;
+  const [remote, setRemote] = useState(given ?? upstreamRemote ?? snapshot.remotes[0]?.name ?? '');
+  const remoteInfo = snapshot.remotes.find((r) => r.name === remote);
+  // The base depends on the remote; only what the user chose is kept, per remote
+  const [chosenBase, setChosenBase] = useState<Record<string, string>>({});
+  const [picked, setPicked] = useState<Set<string>>(new Set(names ?? []));
+  const [filter, setFilter] = useState('');
+
+  const branches = useMemo(() => snapshot.refs.filter((r) => r.kind === 'remote' && r.remote === remote), [snapshot, remote]);
+  const base = chosenBase[remote] ?? defaultBase(remoteInfo, snapshot.refs);
+  const baseLabel = base === 'HEAD' ? (snapshot.head.branch ?? t('detachedHead')) : base;
+  const counts = useAheadBehind(base, branches);
+  const infos = new Map(
+    branches.map((r) => [r.name, remoteDeleteInfo(r, { unmerged: counts?.[r.fullName]?.ahead, pr: prOf(prs, r), remote: remoteInfo, base, refs: snapshot.refs })]),
+  );
+  const needle = filter.trim().toLowerCase();
+  const visible = needle ? branches.filter((r) => r.name.toLowerCase().includes(needle)) : branches;
+  const chosen = branches.filter((r) => picked.has(r.name) && !infos.get(r.name)!.protected);
+  const unmerged = chosen.filter((r) => unmergedRemote(infos.get(r.name)!));
+  // Deleting the head branch of an open PR closes the PR
+  const closingPrs = [
+    ...new Map(
+      chosen
+        .map((r) => prOf(prs, r))
+        .filter((pr) => pr?.state === 'open' || pr?.state === 'draft')
+        .map((pr) => [pr!.number, pr!]),
+    ).values(),
+  ];
+  const setPick = (list: string[], on: boolean) => {
+    const next = new Set(picked);
+    for (const n of list) {
+      if (on) next.add(n);
+      else next.delete(n);
+    }
+    setPicked(next);
+  };
+
+  if (snapshot.remotes.length === 0) {
+    return (
+      <DialogShell title={t('remoteDelete.title')}>
+        <Empty icon="cloud">{t('remote.none')}</Empty>
+      </DialogShell>
+    );
+  }
+  const op: Operation | null = chosen.length > 0 ? { kind: 'remoteBranch/delete', remote, branches: chosen.map(remoteBranchName) } : null;
+  const unmergedList = unmerged.map((r) => t('branch.countOf', r.name, String(infos.get(r.name)!.unmerged)));
+  const baseOptions = [
+    { value: 'HEAD', label: t('remoteDelete.baseHead', snapshot.head.branch ?? t('detachedHead')) },
+    ...branches.map((r) => ({ value: r.name, label: r.name })),
+  ];
+
+  return (
+    <DialogShell
+      title={t('remoteDelete.title')}
+      wide
+      okLabel={t('branch.delete')}
+      danger
+      okDisabled={!op}
+      preview={op}
+      onOk={async () => {
+        if (!op) return;
+        const ok = await confirm({
+          title: t('remoteDelete.title'),
+          message: richLines(
+            tRich('remoteDelete.confirm', remote, String(chosen.length), mark(...chosen.map((r) => r.name))),
+            unmerged.length > 0 && tRich('remoteDelete.unmergedWarning', baseLabel, mark(...unmergedList)),
+            closingPrs.length > 0 && tRich('branch.prWillClose', mark(...closingPrs.map(prLabel))),
+          ),
+          okLabel: t('branch.delete'),
+          danger: true,
+        });
+        if (!ok) return;
+        closeDialog();
+        await runOp(op, { success: t('remoteDelete.done', String(chosen.length)) });
+      }}
+    >
+      {snapshot.remotes.length > 1 && (
+        <Field label={t('remote.remote')}>
+          <Select value={remote} onChange={setRemote} options={snapshot.remotes.map((r) => ({ value: r.name, label: `${r.name}  ${r.pushUrl ?? r.fetchUrl ?? ''}` }))} />
+        </Field>
+      )}
+      <Field label={t('remoteDelete.base')} hint={t('remoteDelete.baseHint')}>
+        <Select value={base} onChange={(v) => setChosenBase((prev) => ({ ...prev, [remote]: v }))} options={baseOptions} />
+      </Field>
+      {branches.length > 8 && (
+        <input
+          className="input"
+          value={filter}
+          onChange={(e) => setFilter(e.target.value)}
+          placeholder={t('remoteDelete.filter')}
+          aria-label={t('remoteDelete.filter')}
+          data-vscode-context='{"preventDefaultContextMenuItems":false}'
+        />
+      )}
+      <div className="check-list tall">
+        {branches.length === 0 && <div className="dim">{t('remoteDelete.none', remote)}</div>}
+        {branches.length > 0 && visible.length === 0 && <div className="dim">{t('remoteDelete.noMatch')}</div>}
+        {visible.map((r) => {
+          const info = infos.get(r.name)!;
+          const pr = prOf(prs, r);
+          return (
+            <Checkbox
+              key={r.name}
+              checked={picked.has(r.name) && !info.protected}
+              disabled={!!info.protected}
+              onChange={(v) => setPick([r.name], v)}
+              label={
+                <>
+                  <span className={cx('mono', prDone(pr) && 'pr-done')}>{r.name}</span>
+                  {pr && <PrChip pr={pr} refName={r.fullName} />}
+                  <RemoteDeleteBadges info={info} base={baseLabel} />
+                </>
+              }
+            />
+          );
+        })}
+      </div>
+      <span className="row">
+        <Button small disabled={!counts} onClick={() => setPick(visible.filter((r) => mergedRemote(infos.get(r.name)!)).map((r) => r.name), true)}>
+          {t('branch.selectMerged')}
+        </Button>
+        <Button small disabled={picked.size === 0} onClick={() => setPicked(new Set())}>
+          {t('selectNone')}
+        </Button>
+      </span>
+      <SummaryHint>
+        {t('remoteDelete.summary', String(chosen.length))} {t('summary.staleHint')}
+      </SummaryHint>
+      {unmerged.length > 0 && <Warning danger>{t('remoteDelete.unmergedWarning', baseLabel, unmergedList.join(', '))}</Warning>}
+      {closingPrs.length > 0 && <SummaryHint warn>{t('branch.prWillClose', closingPrs.map(prLabel).join(', '))}</SummaryHint>}
     </DialogShell>
   );
 }

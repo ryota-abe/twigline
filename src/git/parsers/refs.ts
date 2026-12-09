@@ -1,7 +1,7 @@
 import type { RefInfo, RemoteInfo, StashInfo } from '../../../shared/protocol';
 
 export const FOR_EACH_REF_FORMAT_NO_WORKTREE =
-  '%(refname)%1f%(objectname)%1f%(*objectname)%1f%(upstream)%1f%(upstream:track,nobracket)%1f%(HEAD)%1f%(objecttype)';
+  '%(refname)%1f%(objectname)%1f%(*objectname)%1f%(upstream)%1f%(upstream:track,nobracket)%1f%(HEAD)%1f%(objecttype)%1f%(symref)';
 /** With the worktree a branch is checked out in (%(worktreepath), git 2.23+) */
 export const FOR_EACH_REF_FORMAT = `${FOR_EACH_REF_FORMAT_NO_WORKTREE}%1f%(worktreepath)`;
 
@@ -17,7 +17,7 @@ export function parseForEachRef(output: string, remoteNames: readonly string[] =
   const refs: RefInfo[] = [];
   for (const line of output.split('\n')) {
     if (!line) continue;
-    const [fullName, objectName, peeled, upstream, track, head, objectType, worktree] = line.split('\x1f');
+    const [fullName, objectName, peeled, upstream, track, head, objectType, , worktree] = line.split('\x1f');
     if (!fullName || !objectName) continue;
     let kind: RefInfo['kind'];
     if (fullName.startsWith('refs/heads/')) kind = 'head';
@@ -53,6 +53,24 @@ export function parseForEachRef(output: string, remoteNames: readonly string[] =
     refs.push(ref);
   }
   return refs;
+}
+
+/**
+ * The default branch of each remote, from its symbolic ref refs/remotes/<remote>/HEAD (set by clone or git remote set-head),
+ * in the same for-each-ref output: remote name -> branch name on the remote (origin -> main)
+ */
+export function parseRemoteHeads(output: string): Map<string, string> {
+  const heads = new Map<string, string>();
+  for (const line of output.split('\n')) {
+    const fields = line.split('\x1f');
+    const fullName = fields[0];
+    const symref = fields[7];
+    if (!fullName?.startsWith('refs/remotes/') || !fullName.endsWith('/HEAD') || !symref) continue;
+    const prefix = fullName.slice(0, -'HEAD'.length);
+    if (!symref.startsWith(prefix)) continue;
+    heads.set(prefix.slice('refs/remotes/'.length, -1), symref.slice(prefix.length));
+  }
+  return heads;
 }
 
 /** Output of git config -z --get-regexp (key\nvalue\0) */

@@ -46,6 +46,7 @@ export const MENU_COMMANDS = [
   'twigline.remote.fetch',
   'twigline.remote.fetchWithOptions',
   'twigline.remote.edit',
+  'twigline.remote.deleteBranches',
   // tag
   'twigline.tag.checkout',
   'twigline.tag.createBranch',
@@ -87,7 +88,7 @@ export type MenuCommand = (typeof MENU_COMMANDS)[number];
  * On screen they are placed by the scope they work on (not in the editor title bar, which has VS Code's own buttons at a different level).
  * - Current branch (pull, push, merge, rebase): the menu on the current branch name in the tab row
  * - Working tree (stash, discard): inside the "Uncommitted Changes" tab
- * - Whole repository (fetch, push branches, branch, tag, terminal, settings, commit message links): "..." in the tab row
+ * - Whole repository (fetch, push branches, delete remote branches, branch, tag, terminal, settings, commit message links): "..." in the tab row
  * They appear in the Command Palette only while a Twigline panel is frontmost (pull, push and fetch are omitted because twigline.pull etc. exist)
  */
 export const PANEL_COMMANDS = [
@@ -99,6 +100,7 @@ export const PANEL_COMMANDS = [
   'twigline.panel.discard',
   'twigline.panel.fetch',
   'twigline.panel.pushBranches',
+  'twigline.panel.deleteRemoteBranches',
   'twigline.panel.branch',
   'twigline.panel.tag',
   'twigline.panel.openTerminal',
