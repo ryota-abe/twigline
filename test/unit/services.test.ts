@@ -344,12 +344,19 @@ describe('OpsService', () => {
     expect(dry.commands).toEqual(['git push --progress --delete --end-of-options origin a b c']);
 
     await m.ops.run({ kind: 'remoteBranch/delete', remote: 'origin', branches: ['a', 'b', 'c'] });
+    // git 2.48+ also creates the symbolic ref origin/HEAD on fetch, which is not a branch
+    const remoteBranches = () =>
+      r
+        .git(['for-each-ref', '--format=%(refname)', 'refs/remotes/origin'])
+        .trim()
+        .split('\n')
+        .filter((ref) => ref !== 'refs/remotes/origin/HEAD');
     expect(up.git(['for-each-ref', '--format=%(refname)', 'refs/heads']).trim().split('\n')).toEqual(['refs/heads/main']);
-    expect(r.git(['for-each-ref', '--format=%(refname)', 'refs/remotes/origin']).trim().split('\n')).toEqual(['refs/remotes/origin/d', 'refs/remotes/origin/main']);
+    expect(remoteBranches()).toEqual(['refs/remotes/origin/d', 'refs/remotes/origin/main']);
 
     // Only missing ones: their stale refs are removed and nothing else is pushed
     await m.ops.run({ kind: 'remoteBranch/delete', remote: 'origin', branches: ['d'] });
-    expect(r.git(['for-each-ref', '--format=%(refname)', 'refs/remotes/origin']).trim()).toBe('refs/remotes/origin/main');
+    expect(remoteBranches()).toEqual(['refs/remotes/origin/main']);
   });
 
   it('deletes the tracked remote branches of several local branches with one push per remote', async () => {
