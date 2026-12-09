@@ -204,6 +204,11 @@
         "category": "Twigline"
       },
       {
+        "command": "twigline.panel.deleteRemoteBranches",
+        "title": "%cmd.panel.deleteRemoteBranches%",
+        "category": "Twigline"
+      },
+      {
         "command": "twigline.panel.merge",
         "title": "%cmd.panel.merge%",
         "category": "Twigline"
@@ -398,6 +403,10 @@
       {
         "command": "twigline.remote.edit",
         "title": "%cmd.remote.edit%"
+      },
+      {
+        "command": "twigline.remote.deleteBranches",
+        "title": "%cmd.remote.deleteBranches%"
       },
       {
         "command": "twigline.tag.checkout",
@@ -815,6 +824,11 @@
           "group": "2_manage@1"
         },
         {
+          "command": "twigline.remote.deleteBranches",
+          "when": "webviewId == 'twigline.repository' && webviewSection == 'remote'",
+          "group": "2_manage@2"
+        },
+        {
           "command": "twigline.tag.checkout",
           "when": "webviewId == 'twigline.repository' && webviewSection == 'tag'",
           "group": "1_checkout@1"
@@ -1108,6 +1122,10 @@
           "when": "false"
         },
         {
+          "command": "twigline.remote.deleteBranches",
+          "when": "false"
+        },
+        {
           "command": "twigline.tag.checkout",
           "when": "false"
         },
@@ -1253,6 +1271,10 @@
         },
         {
           "command": "twigline.panel.pushBranches",
+          "when": "activeWebviewPanelId == 'twigline.repository'"
+        },
+        {
+          "command": "twigline.panel.deleteRemoteBranches",
           "when": "activeWebviewPanelId == 'twigline.repository'"
         },
         {

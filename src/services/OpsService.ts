@@ -75,12 +75,28 @@ function net(args: string[], progress: string, extra: Partial<GitStep> = {}): St
   return { type: 'git', args, queue: 'net', auth: true, progress, ...extra };
 }
 
-function deleteRemoteBranch(remote: string, branch: string): Step {
-  return net(['push', '--progress', '--delete', '--end-of-options', assertRemote(remote), assertRef(branch, 'branch name')], `Deleting ${remote}/${branch}`, {
-    // Already deleted on the remote (e.g. when its PR was merged) while the remote-tracking ref is still here
-    // because nothing has pruned it since: the branch is gone as asked, so only the stale ref is removed
-    recover: (e) => (/remote ref does not exist/.test(e.details.stderr ?? '') ? [w(['update-ref', '-d', `refs/remotes/${remote}/${branch}`])] : undefined),
+/**
+ * Deletes branches on a remote with one push. A branch that is already deleted on the remote (e.g. when its PR was merged)
+ * while its remote-tracking ref is still here, because nothing has pruned it since, is gone as asked: only the stale ref is removed.
+ * git refuses the whole push when any branch is missing, so the rest are pushed again without those
+ */
+function deleteRemoteBranches(remote: string, branches: readonly string[]): Step {
+  const names = branches.map((b) => assertRef(b, 'branch name'));
+  return net(['push', '--progress', '--delete', '--end-of-options', assertRemote(remote), ...names], `Deleting ${names.map((b) => `${remote}/${b}`).join(', ')}`, {
+    recover: (e) => {
+      const missing = missingRemoteRefs(e.details.stderr ?? '', names);
+      if (missing.length === 0) return undefined;
+      const rest = names.filter((b) => !missing.includes(b));
+      return [...missing.map((b) => w(['update-ref', '-d', `refs/remotes/${remote}/${b}`])), ...(rest.length > 0 ? [deleteRemoteBranches(remote, rest)] : [])];
+    },
   });
+}
+
+/** Branches git push --delete refused because the remote does not have them ("unable to delete 'x': remote ref does not exist") */
+export function missingRemoteRefs(stderr: string, branches: readonly string[]): string[] {
+  const missing = new Set<string>();
+  for (const m of stderr.matchAll(/unable to delete '(.+?)': remote ref does not exist/g)) missing.add(m[1].replace(/^refs\/heads\//, ''));
+  return branches.filter((b) => missing.has(b));
 }
 
 function kindsFor(op: Operation): ChangeKind[] {
@@ -310,7 +326,10 @@ export class OpsService {
       case 'branch/delete': {
         const steps: Step[] = [];
         if (op.names.length > 0) steps.push(w(['branch', op.force ? '-D' : '-d', '--end-of-options', ...op.names.map((n) => assertRef(n, 'branch name'))]));
-        for (const rb of op.remoteBranches ?? []) steps.push(deleteRemoteBranch(rb.remote, rb.branch));
+        // One push per remote
+        const byRemote = new Map<string, string[]>();
+        for (const rb of op.remoteBranches ?? []) byRemote.set(rb.remote, [...(byRemote.get(rb.remote) ?? []), rb.branch]);
+        for (const [remote, branches] of byRemote) steps.push(deleteRemoteBranches(remote, branches));
         return steps;
       }
 
@@ -323,7 +342,7 @@ export class OpsService {
           : [w(['branch', '--unset-upstream', '--end-of-options', assertRef(op.branch, 'branch name')])];
 
       case 'remoteBranch/delete':
-        return [deleteRemoteBranch(op.remote, op.branch)];
+        return [deleteRemoteBranches(op.remote, op.branches)];
 
       case 'merge': {
         if (op.squash && op.noFastForward) throw new GitError('invalid', 'Squash cannot be combined with --no-ff');

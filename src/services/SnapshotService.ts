@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import * as path from 'node:path';
 import type { HeadInfo, RepoSnapshot, SequenceState, SubmoduleInfo } from '../../shared/protocol';
-import { FOR_EACH_REF_FORMAT, FOR_EACH_REF_FORMAT_NO_WORKTREE, STASH_FORMAT, parseConfigZ, parseForEachRef, parseStashList, remotesFromConfig } from '../git/parsers/refs';
+import { FOR_EACH_REF_FORMAT, FOR_EACH_REF_FORMAT_NO_WORKTREE, STASH_FORMAT, parseConfigZ, parseForEachRef, parseRemoteHeads, parseStashList, remotesFromConfig } from '../git/parsers/refs';
 import type { RepoModel } from '../repo/RepoModel';
 import { readSequenceIn } from '../repo/sequence';
 
@@ -37,9 +37,11 @@ export class SnapshotService {
     ]);
 
     const config = parseConfigZ(configOut.stdout.toString('utf8'));
-    const remotes = remotesFromConfig(config).map((rm) => ({ ...rm, authRequired: this.authRequired.has(rm.name) || undefined }));
+    const refsText = refsOut.stdout.toString('utf8');
+    const heads = parseRemoteHeads(refsText);
+    const remotes = remotesFromConfig(config).map((rm) => ({ ...rm, head: heads.get(rm.name), authRequired: this.authRequired.has(rm.name) || undefined }));
     const refs = parseForEachRef(
-      refsOut.stdout.toString('utf8'),
+      refsText,
       remotes.map((x) => x.name),
     );
 

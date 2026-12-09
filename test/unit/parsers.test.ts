@@ -3,7 +3,7 @@ import * as path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { LOG_FORMAT, NulRecordSplitter, parseCoAuthors, parseLog, parseLogRecord } from '../../src/git/parsers/log';
 import { parseStatusV2 } from '../../src/git/parsers/status';
-import { FOR_EACH_REF_FORMAT, STASH_FORMAT, parseConfigZ, parseForEachRef, parseStashList, remotesFromConfig } from '../../src/git/parsers/refs';
+import { FOR_EACH_REF_FORMAT, FOR_EACH_REF_FORMAT_NO_WORKTREE, STASH_FORMAT, parseConfigZ, parseForEachRef, parseRemoteHeads, parseStashList, remotesFromConfig } from '../../src/git/parsers/refs';
 import { parseRawNumstat } from '../../src/git/parsers/diffTree';
 import { parseRawDiff } from '../../src/git/parsers/diff';
 import { makeRepo, type TempRepo } from './helpers';
@@ -187,6 +187,26 @@ describe('refs', () => {
     expect(v1.annotated).toBe(true);
     expect(v1.sha).toBe(repo.git(['rev-parse', 'HEAD']).trim());
     expect(refs.find((r) => r.name === 'light')).toMatchObject({ kind: 'tag', sha: c1, annotated: false });
+  });
+
+  it('reads the default branch of each remote from refs/remotes/<remote>/HEAD', () => {
+    repo = makeRepo();
+    const c1 = repo.commit('one');
+    repo.git(['update-ref', 'refs/remotes/origin/develop', c1]);
+    repo.git(['update-ref', 'refs/remotes/my/remote/trunk', c1]);
+    repo.git(['update-ref', 'refs/remotes/other/main', c1]);
+    repo.git(['symbolic-ref', 'refs/remotes/origin/HEAD', 'refs/remotes/origin/develop']);
+    repo.git(['symbolic-ref', 'refs/remotes/my/remote/HEAD', 'refs/remotes/my/remote/trunk']);
+    for (const format of [FOR_EACH_REF_FORMAT, FOR_EACH_REF_FORMAT_NO_WORKTREE]) {
+      const out = repo.git(['for-each-ref', `--format=${format}`, 'refs/heads', 'refs/remotes', 'refs/tags']);
+      // A remote without HEAD (added with git remote add and fetched) has none
+      expect([...parseRemoteHeads(out)].sort()).toEqual([
+        ['my/remote', 'trunk'],
+        ['origin', 'develop'],
+      ]);
+      // The symbolic ref is still not listed as a branch
+      expect(parseForEachRef(out, ['origin', 'my/remote', 'other']).map((r) => r.name)).not.toContain('origin/HEAD');
+    }
   });
 
   it('parses config -z and remotes keeping case of remote names', () => {
