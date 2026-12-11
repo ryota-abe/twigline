@@ -412,12 +412,30 @@ body.resizing-column * {
   font-weight: normal;
   line-height: 16px;
 }
+/* The header wraps by group, not by button: "search + filter + path" and "running operation + branch + sync + ..." each stay on one line.
+   The right group keeps to the right even when it wraps to its own line */
+.header-filter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  min-width: 0;
+  white-space: nowrap;
+}
 .search-box {
   display: inline-flex;
   align-items: center;
   gap: 4px;
   flex: 0 1 360px;
-  min-width: 160px;
+  /* Lower than the 160px it used to be, so the search keeps its line with the filter in a narrow panel */
+  min-width: 120px;
   height: 24px;
   padding: 0 2px 0 6px;
   background: var(--twigline-input-bg);
@@ -461,6 +479,10 @@ body.resizing-column * {
   white-space: nowrap;
   font-size: 12px;
 }
+.menu-btn-caret {
+  font-size: 12px;
+  opacity: 0.8;
+}
 .menu-btn .dot {
   position: absolute;
   top: 2px;
@@ -501,20 +523,33 @@ body.resizing-column * {
   max-width: 220px;
   font-size: inherit;
 }
+/* ↓ ↑ are buttons (they open the pull / push dialog), so they have an outline and no badge fill: the filled pill is kept for counts such as the number on the tab */
+.head-status .sync-group {
+  display: inline-flex;
+  align-items: stretch;
+  border: 1px solid var(--twigline-border);
+  border-radius: 4px;
+  overflow: hidden;
+}
 .head-status .sync {
   border: none;
-  border-radius: 8px;
   padding: 0 6px;
-  background: var(--twigline-badge-bg);
-  color: var(--twigline-badge-fg);
+  background: transparent;
+  color: inherit;
   font-family: var(--twigline-mono);
   font-size: 11px;
-  line-height: 16px;
+  line-height: 18px;
   cursor: pointer;
 }
+.head-status .sync + .sync {
+  border-left: 1px solid var(--twigline-border);
+}
 .head-status .sync:hover {
-  background: var(--twigline-btn-bg);
-  color: var(--twigline-btn-fg);
+  background: var(--vscode-toolbar-hoverBackground, rgba(90, 93, 94, 0.31));
+}
+.head-status .sync:focus-visible {
+  outline: 1px solid var(--twigline-focus);
+  outline-offset: -1px;
 }
 
 /* Sidebar */

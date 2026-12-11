@@ -15,5 +15,5 @@
     "types": ["node", "vscode", "mocha"]
   },
   "include": ["shared/**/*.ts", "src/**/*.ts", "test/**/*.ts"],
-  "exclude": ["test/unit/webviewStore.test.ts"]
+  "exclude": ["test/unit/webviewStore.test.ts", "test/unit/header.test.ts"]
 }

@@ -10,6 +10,7 @@ import { Icon, MenuButton, MenuItem, Spinner } from './ui';
 
 // One row across the top of the panel (full width): the "Uncommitted Changes | History" tabs, history search and filter, the running operation,
 // the current branch (pressing it opens actions for the current branch; with its PR mark if there is one), and actions for the whole repository (...).
+// The search and filter, and the branch with the actions on the right, are each one group that wraps as a whole.
 // Actions for the whole panel are not put in the editor title bar (they would sit beside VS Code's own buttons at a different level).
 
 export function Header() {
@@ -21,11 +22,18 @@ export function Header() {
         <Tab view="fileStatus" current={view} icon="diff-multiple" label={t('tab.uncommitted')} count={count} />
         <Tab view="history" current={view} icon="history" label={t('tab.history')} />
       </div>
-      {view === 'history' && <HistoryFilter />}
-      <span className="spacer" />
-      <Busy />
-      <HeadStatus />
-      <PanelMenu />
+      {/* Each group wraps as a whole, so a narrow panel moves a whole group to the next line instead of single buttons */}
+      {view === 'history' && (
+        <div className="header-filter">
+          <HistoryFilter />
+        </div>
+      )}
+      {/* Kept on the right even when it wraps to its own line */}
+      <div className="header-right">
+        <Busy />
+        <HeadStatus />
+        <PanelMenu />
+      </div>
     </div>
   );
 }
@@ -112,7 +120,11 @@ function Tab({ view, current, icon, label, count }: { view: ViewKind; current: V
       <span className="tab-label" data-label={label}>
         {label}
       </span>
-      {!!count && <span className="count">{count}</span>}
+      {!!count && (
+        <span className="count" title={t('tab.changedFiles', String(count))}>
+          {count}
+        </span>
+      )}
     </button>
   );
 }
@@ -150,19 +162,25 @@ function HeadStatus() {
         align="right"
         direction="down"
         menu
+        caret
       >
         {(close) => <CommandMenuItems groups={HEAD_MENU} close={close} />}
       </MenuButton>
       {pr && headRef && <PrChip pr={pr} refName={headRef.fullName} />}
-      {head.behind > 0 && (
-        <button type="button" className="sync" onClick={() => openDialog('pull')} title={t('head.behind', String(head.behind))}>
-          ↓{head.behind}
-        </button>
-      )}
-      {head.ahead > 0 && (
-        <button type="button" className="sync" onClick={() => openDialog('push')} title={t('head.ahead', String(head.ahead))}>
-          ↑{head.ahead}
-        </button>
+      {/* Buttons with an outline, so they do not look like the count badges (the number on a tab is a count of files, not a button) */}
+      {(head.behind > 0 || head.ahead > 0) && (
+        <span className="sync-group">
+          {head.behind > 0 && (
+            <button type="button" className="sync" onClick={() => openDialog('pull')} title={t('head.behind', String(head.behind))}>
+              ↓{head.behind}
+            </button>
+          )}
+          {head.ahead > 0 && (
+            <button type="button" className="sync" onClick={() => openDialog('push')} title={t('head.ahead', String(head.ahead))}>
+              ↑{head.ahead}
+            </button>
+          )}
+        </span>
       )}
     </span>
   );
