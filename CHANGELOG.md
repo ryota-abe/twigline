@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.5.0
 
 - "Delete Remote Branches" dialog: lists the branches of a remote with whether each is merged into a branch you choose (the remote's default branch by default) and its pull request, and deletes the checked ones with one push. "Select Merged" checks the branches merged into that branch, and those whose pull request was merged by squash or rebase and have not changed since. The default branch cannot be checked, and the dialog warns about commits that are not merged and about open pull requests that would be closed. Open it from "…" at the right end of the tab row, from the right-click menu of a remote in the sidebar ("Delete Branches…"), or with "Delete from Remote…" on a remote branch, which now opens it with that branch checked
 - Deleting a remote branch that is already gone on the remote, together with others, deletes the others and removes its stale remote-tracking ref
