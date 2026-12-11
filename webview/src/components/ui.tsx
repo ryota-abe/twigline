@@ -44,6 +44,7 @@ export function MenuButton({
   align = 'left',
   direction = 'up',
   menu,
+  caret,
   children,
 }: {
   icon: string;
@@ -56,6 +57,8 @@ export function MenuButton({
   direction?: 'up' | 'down';
   /** Contents are a list of MenuItem. On open, focus moves to the first item; ↑ ↓ Home End move between items */
   menu?: boolean;
+  /** Show ▾ after the label, so a button that looks like text (such as the branch name) is seen to open a menu */
+  caret?: boolean;
   children: (close: () => void) => ReactNode;
 }) {
   const [open, setOpen] = useState(false);
@@ -108,6 +111,7 @@ export function MenuButton({
       >
         <Icon name={icon} />
         {label && <span className="menu-btn-label">{label}</span>}
+        {caret && <Icon name="chevron-down" className="menu-btn-caret" />}
         {dot && <span className="dot" />}
       </button>
       {open && (
