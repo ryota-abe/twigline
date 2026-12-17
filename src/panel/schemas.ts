@@ -169,7 +169,11 @@ export const methodParams = {
     ignoreWhitespace: z.boolean(),
     untracked: z.boolean().optional(),
     full: z.boolean().optional(),
+    wholeFile: z.boolean().optional(),
   }),
+  'compare/branches': z.object({ repo, target: ref, base: ref.optional(), mode: z.enum(['mergeBase', 'tips']) }),
+  'tree/names': z.object({ repo, sha }),
+  'file/content': z.object({ repo, sha, path: filePath }),
   'status/get': z.object({ repo }),
   'stage/paths': z.object({ repo, paths: z.array(filePath).max(100_000), action: z.enum(['stage', 'unstage']) }),
   'stage/lines': z.object({

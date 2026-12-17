@@ -26,6 +26,7 @@ export const MENU_COMMANDS = [
   'twigline.branch.push',
   'twigline.branch.setUpstream',
   'twigline.branch.compare',
+  'twigline.branch.browseFiles',
   'twigline.branch.rename',
   'twigline.branch.delete',
   'twigline.branch.createPullRequest',
@@ -37,6 +38,7 @@ export const MENU_COMMANDS = [
   'twigline.remoteBranch.createBranch',
   'twigline.remoteBranch.merge',
   'twigline.remoteBranch.compare',
+  'twigline.remoteBranch.browseFiles',
   'twigline.remoteBranch.delete',
   'twigline.remoteBranch.createPullRequest',
   'twigline.remoteBranch.openPullRequest',
@@ -51,6 +53,7 @@ export const MENU_COMMANDS = [
   'twigline.tag.checkout',
   'twigline.tag.createBranch',
   'twigline.tag.showDetails',
+  'twigline.tag.browseFiles',
   'twigline.tag.push',
   'twigline.tag.delete',
   // stash
@@ -79,6 +82,15 @@ export const MENU_COMMANDS = [
   'twigline.commitFile.openRevision',
   'twigline.commitFile.compareWorktree',
   'twigline.commitFile.restore',
+  // file.compare (the file list of the Compare tab)
+  'twigline.compareFile.openDiff',
+  'twigline.compareFile.openTarget',
+  'twigline.compareFile.openBase',
+  'twigline.compareFile.openAllDiffs',
+  'twigline.compareFile.openAllTarget',
+  'twigline.compareFile.openAllBase',
+  // pr (the PR mark of a branch)
+  'twigline.pr.showDiff',
 ] as const;
 
 export type MenuCommand = (typeof MENU_COMMANDS)[number];
@@ -132,6 +144,7 @@ export const PALETTE_COMMANDS = [
   'twigline.refresh',
   'twigline.view.fileStatus',
   'twigline.view.history',
+  'twigline.view.compare',
   'twigline.view.search',
   'twigline.optimize',
   'twigline.showOutput',

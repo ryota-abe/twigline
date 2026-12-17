@@ -306,7 +306,7 @@ function DiffBody(p: BodyProps) {
 }
 
 /** The text of one line. Overlays syntax colors (toks) and word-level highlights (words) */
-function Code({ text, toks, words }: { text: string; toks: Tok[] | undefined; words: { text: string; changed: boolean }[] | undefined }) {
+export function Code({ text, toks, words }: { text: string; toks: Tok[] | undefined; words: { text: string; changed: boolean }[] | undefined }) {
   if (!toks && !words) return <>{text}</>;
   return (
     <>
@@ -339,7 +339,7 @@ function tokenStyle(color: string | undefined, style: number | undefined): React
 }
 
 /** Word-level highlights (diffWordsWithSpace of jsdiff). Computed only for pairs of changed lines */
-function useWordDiff(diff: FileDiff) {
+export function useWordDiff(diff: FileDiff) {
   const cache = useRef(new Map<number, { text: string; changed: boolean }[] | null>());
   const pairs = useMemo(() => {
     cache.current = new Map();

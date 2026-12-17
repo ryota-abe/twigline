@@ -3,6 +3,7 @@ import type {
   ChangedFile,
   CommitDetail,
   CommitInfo,
+  CompareMode,
   FileDiff,
   TwiglineConfig,
   InitData,
@@ -88,6 +89,12 @@ export interface UiLayout {
   collapsed: Record<string, boolean>;
   fileView: 'list' | 'tree';
   fsLayout: 'split' | 'single';
+  /** The last comparison in the Compare tab (shown again when the tab is opened) */
+  compareLast?: { target: string; base: string | null; mode: CompareMode };
+  /** Diffs in the Compare tab: side by side or one column */
+  compareLayout: 'split' | 'unified';
+  compareListWidth: number;
+  compareCommitsHeight: number;
 }
 
 export type FsGroup = 'staged' | 'unstaged' | 'conflicted';
@@ -164,6 +171,9 @@ export const DEFAULT_UI: UiLayout = {
   collapsed: {},
   fileView: 'list',
   fsLayout: 'split',
+  compareLayout: 'split',
+  compareListWidth: 320,
+  compareCommitsHeight: 160,
 };
 
 export const DEFAULT_QUERY: LogQuery = {

@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- New "Compare" tab: compares a branch with another without checking either out. It lists the commits only the branch has and the files they change, from where the branch left the other ("From where they branched", the default) or tip to tip, with a side-by-side or unified diff of each file. Clicking a commit narrows the view to its changes. "No base (just view files)" and "All Files" browse every file of a branch or tag, with fuzzy search (`Ctrl+P`). Files open in an editor tab (read-only) by double-click, and the right-click menu opens the diff or either version of one or several files. Open it with `Ctrl+Shift+3`, the tab itself, `Twigline: Show Compare`, or the new right-click items below
+- The right-click menu of a branch and a remote branch has "Compare This Branch" (was "Compare with Current Branch", which opened the diff in VS Code) and "Browse Files of This Branch"; a tag has "Browse Files of This Tag". A pull request badge has "Show PR Diff"
+
 ## 1.5.0
 
 - "Delete Remote Branches" dialog: lists the branches of a remote with whether each is merged into a branch you choose (the remote's default branch by default) and its pull request, and deletes the checked ones with one push. "Select Merged" checks the branches merged into that branch, and those whose pull request was merged by squash or rebase and have not changed since. The default branch cannot be checked, and the dialog warns about commits that are not merged and about open pull requests that would be closed. Open it from "…" at the right end of the tab row, from the right-click menu of a remote in the sidebar ("Delete Branches…"), or with "Delete from Remote…" on a remote branch, which now opens it with that branch checked

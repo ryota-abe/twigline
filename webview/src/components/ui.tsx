@@ -71,7 +71,7 @@ export function MenuButton({
   }, [menu]);
   useEffect(() => {
     if (!open) return;
-    if (menu) popupRef.current?.querySelector<HTMLElement>('[role="menuitem"]:not(:disabled)')?.focus();
+    if (menu) popupRef.current?.querySelector<HTMLElement>('[role^="menuitem"]:not(:disabled)')?.focus();
     const onDown = (e: PointerEvent) => {
       if (!ref.current?.contains(e.target as Node)) setOpen(false);
     };
@@ -86,7 +86,7 @@ export function MenuButton({
     };
   }, [open, menu, close]);
   const onMenuKey = (e: React.KeyboardEvent) => {
-    const items = [...(popupRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"]:not(:disabled)') ?? [])];
+    const items = [...(popupRef.current?.querySelectorAll<HTMLElement>('[role^="menuitem"]:not(:disabled)') ?? [])];
     const i = items.indexOf(document.activeElement as HTMLElement);
     let next = -1;
     if (e.key === 'ArrowDown') next = (i + 1) % items.length;
@@ -130,9 +130,30 @@ export function MenuButton({
 }
 
 /** Item of a MenuButton (menu) */
-export function MenuItem({ label, hint, disabled, onSelect }: { label: string; hint?: string; disabled?: boolean; onSelect: () => void }) {
+export function MenuItem({
+  label,
+  hint,
+  disabled,
+  checked,
+  onSelect,
+}: {
+  label: string;
+  hint?: string;
+  disabled?: boolean;
+  /** An item that turns a setting on or off, or one of a set of choices: a check mark when on (room is kept for it when off) */
+  checked?: boolean;
+  onSelect: () => void;
+}) {
   return (
-    <button type="button" role="menuitem" className="popup-item menu-item" disabled={disabled} onClick={onSelect}>
+    <button
+      type="button"
+      role={checked === undefined ? 'menuitem' : 'menuitemcheckbox'}
+      aria-checked={checked}
+      className="popup-item menu-item"
+      disabled={disabled}
+      onClick={onSelect}
+    >
+      {checked !== undefined && <Icon name="check" className={cx('menu-check', !checked && 'off')} />}
       <span className="ellipsis">{label}</span>
       {hint && <span className="menu-hint">{hint}</span>}
     </button>

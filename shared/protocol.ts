@@ -293,6 +293,74 @@ export interface FileDiff {
 }
 
 // ---------------------------------------------------------------------------
+// Comparing branches and reading files of a branch (the Compare tab; nothing is checked out)
+// ---------------------------------------------------------------------------
+
+/**
+ * How two branches are compared. mergeBase: from the point where the branches split (git diff base...target, what a pull request shows).
+ * tips: from the tip of the base to the tip of the target (git diff base target; changes only the base has show as differences too)
+ */
+export type CompareMode = 'mergeBase' | 'tips';
+
+export interface CompareSide {
+  /** As given (main, origin/main, v1.0, or a SHA) */
+  ref: string;
+  sha: Sha;
+}
+
+export interface BranchComparison {
+  /** The branch whose changes are looked at (the right side of the diff) */
+  target: CompareSide;
+  /** What it is compared with (the left side). null when only the files of the target are looked at */
+  base: CompareSide | null;
+  mode: CompareMode;
+  /** null for unrelated histories or without a base */
+  mergeBase: Sha | null;
+  /**
+   * Left side of the diff of every file: the merge base (mergeBase mode) or the tip of the base (tips mode).
+   * The tip of the base when the histories are unrelated. null without a base
+   */
+  from: Sha | null;
+  /** Commits only the target has (base..target), newest first. Cut off at a limit, then commitsTruncated is set */
+  commits: LogRow[];
+  commitsTruncated?: boolean;
+  /** Number of commits only the target has, and only the base has */
+  ahead: number;
+  behind: number;
+  /** Files changed between from and the target. Cut off at a limit, then filesTruncated is set */
+  files: ChangedFile[];
+  filesTruncated?: boolean;
+  /** When the repository last fetched (UNIX seconds, from FETCH_HEAD). Left out when it never did */
+  lastFetch?: number;
+}
+
+/** Paths of every file in a commit's tree (git ls-tree -r) */
+export interface TreeNames {
+  sha: Sha;
+  paths: string[];
+  /** Cut off at a limit */
+  truncated: boolean;
+}
+
+/** The content of one file at a commit, for showing it in the panel */
+export interface FileContent {
+  sha: Sha;
+  path: string;
+  /** The file does not exist at that commit */
+  missing?: boolean;
+  binary: boolean;
+  /** Too large to show (text is left out) */
+  tooLarge?: boolean;
+  /** Size in bytes */
+  size: number;
+  encoding: string;
+  /** Lines without their line ends (left out for binary files, missing and too large files) */
+  lines?: string[];
+  /** An image file (data: URI) */
+  image?: string;
+}
+
+// ---------------------------------------------------------------------------
 // Working tree
 // ---------------------------------------------------------------------------
 
@@ -514,8 +582,8 @@ export interface InitData {
   initialPath?: string;
 }
 
-/** Main tabs: changes (file status) and history. Search is done inside history */
-export type ViewKind = 'fileStatus' | 'history';
+/** Main tabs: changes (file status), history and the comparison of branches. Search is done inside history */
+export type ViewKind = 'fileStatus' | 'history' | 'compare';
 
 export interface CommitInfo {
   author: { name?: string; email?: string };
@@ -654,7 +722,18 @@ export interface RpcMethods {
     untracked?: boolean;
     /** Return everything even beyond twigline.diff.maxLines ("Show all") */
     full?: boolean;
+    /** Show the whole file, unchanged lines included (context is ignored) */
+    wholeFile?: boolean;
   }) => FileDiff;
+  /**
+   * Compare two branches without checking either out. Without base, only target is read (for looking at its files).
+   * null when target (or base) does not resolve to a commit
+   */
+  'compare/branches': (p: { repo: RepoId; target: string; base?: string; mode: CompareMode }) => BranchComparison | null;
+  /** Paths of every file in the tree of a commit */
+  'tree/names': (p: { repo: RepoId; sha: Sha }) => TreeNames;
+  /** Content of a file at a commit */
+  'file/content': (p: { repo: RepoId; sha: Sha; path: string }) => FileContent;
   'status/get': (p: { repo: RepoId }) => WorkingTreeStatus;
   'stage/paths': (p: { repo: RepoId; paths: string[]; action: 'stage' | 'unstage' }) => void;
   'stage/lines': (p: { repo: RepoId; diffId: string; lineIds: number[]; action: 'stage' | 'unstage' | 'discard' }) => void;

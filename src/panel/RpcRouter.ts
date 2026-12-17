@@ -45,6 +45,9 @@ export class RpcRouter {
       'commit/detail': (p, c) => r.diff.commitDetail(p.sha, p.compareTo, p.parent, c.signal),
       'commit/info': () => r.commit.info(),
       'diff/file': (p, c) => r.diff.get(p, c.signal),
+      'compare/branches': (p, c) => r.compare.branches(p.target, p.base, p.mode, c.signal),
+      'tree/names': (p, c) => r.diff.treeNames(p.sha, c.signal),
+      'file/content': (p, c) => r.diff.fileContent(p.sha, p.path, c.signal),
       'status/get': () => {
         r.status.invalidate();
         return r.status.get();

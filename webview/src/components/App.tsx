@@ -2,7 +2,9 @@ import { useEffect } from 'react';
 import { t } from '../i18n';
 import { focusSearch, refreshAll, setView } from '../store/actions';
 import { useStore } from '../store/store';
+import { showCompareTab } from '../store/compare';
 import { SequenceBanner } from './Banner';
+import { CompareView } from './CompareView';
 import { DevContextMenu } from './DevContextMenu';
 import { Dialogs } from './dialogs/Dialogs';
 import { FileStatus } from './FileStatus';
@@ -11,7 +13,7 @@ import { History } from './History';
 import { Toasts } from './Toasts';
 import { Empty, Spinner } from './ui';
 
-// The top level is the "Uncommitted Changes | History" tab. Lists of branches and so on are only inside the History tab (History.tsx)
+// The top level is the "Uncommitted Changes | History | Compare" tab. Lists of branches and so on are only inside the History tab (History.tsx)
 
 export function App() {
   const view = useStore((s) => s.view);
@@ -25,6 +27,7 @@ export function App() {
       if (!dev || !mod || useStore.getState().dialog) return;
       if (e.shiftKey && e.code === 'Digit1') setView('fileStatus');
       else if (e.shiftKey && e.code === 'Digit2') setView('history');
+      else if (e.shiftKey && e.code === 'Digit3') showCompareTab();
       else if (e.shiftKey && e.code === 'KeyR') void refreshAll();
       else if (!e.shiftKey && e.code === 'KeyF') focusSearch();
       else return;
@@ -50,7 +53,7 @@ export function App() {
     <div className="app">
       <Header />
       <SequenceBanner />
-      <main className="app-main">{view === 'fileStatus' ? <FileStatus /> : <History />}</main>
+      <main className="app-main">{view === 'fileStatus' ? <FileStatus /> : view === 'compare' ? <CompareView /> : <History />}</main>
       <Dialogs />
       <Toasts />
       {dev && <DevContextMenu />}

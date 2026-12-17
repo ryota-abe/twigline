@@ -795,6 +795,88 @@ describe('CompareService', () => {
   });
 });
 
+describe('comparing branches and reading files of a branch (Compare tab)', () => {
+  it('lists the commits and files only the target has, from the fork point or tip to tip', async () => {
+    const r = repo();
+    r.commit('base', { 'a.txt': 'a\n', 'b.txt': 'b\n' });
+    r.git(['checkout', '-q', '-b', 'feature']);
+    r.commit('f1', { 'a.txt': 'a2\n' });
+    r.commit('f2', { 'dir/new.txt': 'n\n' });
+    r.git(['checkout', '-q', 'main']);
+    r.commit('m1', { 'b.txt': 'b2\n' });
+    const m = await model(r);
+
+    const pr = await m.compare.branches('feature', 'main', 'mergeBase');
+    expect(pr).toMatchObject({ ahead: 2, behind: 1, base: { ref: 'main' }, target: { ref: 'feature' } });
+    expect(pr?.commits.map((c) => c.subject)).toEqual(['f2', 'f1']);
+    expect(pr?.from).toBe(pr?.mergeBase);
+    // From the fork point: what main did since does not show
+    expect(pr?.files.map((f) => `${f.status} ${f.path}`)).toEqual(['M a.txt', 'A dir/new.txt']);
+
+    const tips = await m.compare.branches('feature', 'main', 'tips');
+    expect(tips?.from).toBe(r.git(['rev-parse', 'main']).trim());
+    expect(tips?.files.map((f) => `${f.status} ${f.path}`)).toEqual(['M a.txt', 'M b.txt', 'A dir/new.txt']);
+
+    // Without a base only the target is resolved
+    const browse = await m.compare.branches('feature', undefined, 'mergeBase');
+    expect(browse).toMatchObject({ base: null, files: [], commits: [], from: null });
+    expect(browse?.target.sha).toBe(r.git(['rev-parse', 'feature']).trim());
+
+    expect(await m.compare.branches('no-such', 'main', 'mergeBase')).toBeNull();
+    expect(await m.compare.branches('feature', 'no-such', 'mergeBase')).toBeNull();
+    // A name that looks like an option is a ref, not an option
+    expect(await m.compare.branches('--all', 'main', 'mergeBase')).toBeNull();
+    // Nothing is checked out
+    expect(r.git(['rev-parse', '--abbrev-ref', 'HEAD']).trim()).toBe('main');
+  });
+
+  it('tells when the remotes were last fetched', async () => {
+    const r = repo();
+    r.commit('base');
+    const m = await model(r);
+    expect(await m.compare.lastFetch()).toBeUndefined();
+    r.write('.git/FETCH_HEAD', '');
+    const t = await m.compare.lastFetch();
+    expect(t).toBeGreaterThan(Date.now() / 1000 - 60);
+  });
+
+  it('lists every file of a commit and reads a file of it without checking out', async () => {
+    const r = repo();
+    const first = r.commit('base', { 'src/a.ts': 'const a = 1;\r\nconst b = 2;\r\n', 'docs/readme.md': '# hi\n', 'bin.dat': Buffer.from([0, 1, 2, 3]) });
+    r.commit('change', { 'src/a.ts': 'changed\n' });
+    const m = await model(r);
+
+    const names = await m.diff.treeNames(first);
+    expect(names).toEqual({ sha: first, paths: ['bin.dat', 'docs/readme.md', 'src/a.ts'], truncated: false });
+
+    const a = await m.diff.fileContent(first, 'src/a.ts');
+    expect(a).toMatchObject({ sha: first, path: 'src/a.ts', binary: false, lines: ['const a = 1;', 'const b = 2;'] });
+    // The working tree is not touched
+    expect(r.read('src/a.ts').toString()).toBe('changed\n');
+
+    expect(await m.diff.fileContent(first, 'bin.dat')).toMatchObject({ binary: true });
+    expect((await m.diff.fileContent(first, 'bin.dat')).lines).toBeUndefined();
+    expect(await m.diff.fileContent(first, 'no/such.txt')).toMatchObject({ missing: true });
+    // A folder is not a file
+    expect(await m.diff.fileContent(first, 'src')).toMatchObject({ missing: true });
+  });
+
+  it('shows the whole file in a diff when asked', async () => {
+    const r = repo();
+    const lines = Array.from({ length: 40 }, (_, i) => `line ${i + 1}`);
+    const base = r.commit('base', { 'f.txt': lines.join('\n') + '\n' });
+    lines[20] = 'changed';
+    const head = r.commit('change', { 'f.txt': lines.join('\n') + '\n' });
+    const m = await model(r);
+    const target = { kind: 'range' as const, from: base, to: head };
+    const short = await m.diff.get({ target, path: 'f.txt', context: 3, ignoreWhitespace: false });
+    expect(short.hunks[0].lines).toHaveLength(8);
+    const whole = await m.diff.get({ target, path: 'f.txt', context: 3, ignoreWhitespace: false, wholeFile: true });
+    expect(whole.hunks).toHaveLength(1);
+    expect(whole.hunks[0].lines.filter((l) => l.kind !== '-')).toHaveLength(40);
+  });
+});
+
 describe('CommitService', () => {
   it('commits with a message from stdin and returns info', async () => {
     const r = repo();
