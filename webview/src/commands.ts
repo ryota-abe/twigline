@@ -4,7 +4,6 @@ import {
   copyText,
   fetchRemote,
   getRpc,
-  loadDetail,
   openDialog,
   refreshAll,
   rowIndexOf,
@@ -16,6 +15,7 @@ import {
   toast,
   uiAction,
 } from './store/actions';
+import { browseFiles, contextPaths, openAll, openBaseVersion, openCompare, openDiffTab, openTargetVersion } from './store/compare';
 import { get, set } from './store/store';
 import { UNCOMMITTED, shortSha } from './util/format';
 import { absolutePath } from './util/paths';
@@ -204,8 +204,19 @@ export async function handleCommand(command: string, ctx: Ctx): Promise<void> {
       return;
     case 'twigline.branch.compare':
     case 'twigline.remoteBranch.compare':
-      compareWithHead(ref);
+      if (ref) void openCompare(ref);
       return;
+    case 'twigline.branch.browseFiles':
+    case 'twigline.remoteBranch.browseFiles':
+    case 'twigline.tag.browseFiles':
+      if (ref) void browseFiles(ref);
+      return;
+    case 'twigline.pr.showDiff': {
+      // ref is the full name of the branch the PR belongs to
+      const target = snapshot?.refs.find((r) => r.fullName === ref);
+      if (target) void openCompare(target.name, undefined, 'mergeBase');
+      return;
+    }
     case 'twigline.branch.rename':
       if (ref) openDialog('renameBranch', { name: ref });
       return;
@@ -372,6 +383,25 @@ export async function handleCommand(command: string, ctx: Ctx): Promise<void> {
     case 'twigline.commitFile.compareWorktree':
       if (path && sha) uiAction({ kind: 'compareWithWorktree', sha, path });
       return;
+    // ---- Files of the Compare tab ----
+    case 'twigline.compareFile.openDiff':
+      if (path) for (const p of contextPaths(path)) openDiffTab(p);
+      return;
+    case 'twigline.compareFile.openTarget':
+      if (path) for (const p of contextPaths(path)) openTargetVersion(p);
+      return;
+    case 'twigline.compareFile.openBase':
+      if (path) for (const p of contextPaths(path)) openBaseVersion(p);
+      return;
+    case 'twigline.compareFile.openAllDiffs':
+      await openAll('diff');
+      return;
+    case 'twigline.compareFile.openAllTarget':
+      await openAll('target');
+      return;
+    case 'twigline.compareFile.openAllBase':
+      await openAll('base');
+      return;
     case 'twigline.commitFile.restore': {
       if (!path || !sha) return;
       const ok = await confirm({ title: t('cmd.restoreTitle'), message: tRich('cmd.restore', mark(path), mark(shortSha(sha))), okLabel: t('cmd.restoreOk'), danger: true });
@@ -392,15 +422,4 @@ function preferBranchName(sha: string | undefined): string | undefined {
   if (!sha) return undefined;
   const r = get().snapshot?.refs.find((x) => x.sha === sha && x.kind === 'head' && !x.isHead);
   return r?.name ?? sha;
-}
-
-/** Compare with the current branch: select HEAD and the target, two commits, and show the range diff */
-function compareWithHead(ref: string | undefined): void {
-  const s = get();
-  const target = s.snapshot?.refs.find((r) => r.name === ref)?.sha;
-  const head = s.snapshot?.head.sha;
-  if (!target || !head) return;
-  setView('history');
-  set({ selected: [head, target], anchor: head, focusSha: target });
-  void loadDetail();
 }

@@ -154,6 +154,11 @@
         "category": "Twigline"
       },
       {
+        "command": "twigline.view.compare",
+        "title": "%cmd.view.compare%",
+        "category": "Twigline"
+      },
+      {
         "command": "twigline.view.search",
         "title": "%cmd.view.search%",
         "category": "Twigline"
@@ -333,6 +338,10 @@
         "title": "%cmd.branch.compare%"
       },
       {
+        "command": "twigline.branch.browseFiles",
+        "title": "%cmd.branch.browseFiles%"
+      },
+      {
         "command": "twigline.branch.rename",
         "title": "%cmd.branch.rename%"
       },
@@ -371,6 +380,10 @@
       {
         "command": "twigline.remoteBranch.compare",
         "title": "%cmd.remoteBranch.compare%"
+      },
+      {
+        "command": "twigline.remoteBranch.browseFiles",
+        "title": "%cmd.remoteBranch.browseFiles%"
       },
       {
         "command": "twigline.remoteBranch.delete",
@@ -419,6 +432,10 @@
       {
         "command": "twigline.tag.showDetails",
         "title": "%cmd.tag.showDetails%"
+      },
+      {
+        "command": "twigline.tag.browseFiles",
+        "title": "%cmd.tag.browseFiles%"
       },
       {
         "command": "twigline.tag.push",
@@ -507,6 +524,34 @@
       {
         "command": "twigline.commitFile.restore",
         "title": "%cmd.commitFile.restore%"
+      },
+      {
+        "command": "twigline.compareFile.openDiff",
+        "title": "%cmd.compareFile.openDiff%"
+      },
+      {
+        "command": "twigline.compareFile.openTarget",
+        "title": "%cmd.compareFile.openTarget%"
+      },
+      {
+        "command": "twigline.compareFile.openBase",
+        "title": "%cmd.compareFile.openBase%"
+      },
+      {
+        "command": "twigline.compareFile.openAllDiffs",
+        "title": "%cmd.compareFile.openAllDiffs%"
+      },
+      {
+        "command": "twigline.compareFile.openAllTarget",
+        "title": "%cmd.compareFile.openAllTarget%"
+      },
+      {
+        "command": "twigline.compareFile.openAllBase",
+        "title": "%cmd.compareFile.openAllBase%"
+      },
+      {
+        "command": "twigline.pr.showDiff",
+        "title": "%cmd.pr.showDiff%"
       },
       {
         "command": "twigline.file.reveal",
@@ -730,7 +775,12 @@
         },
         {
           "command": "twigline.branch.compare",
-          "when": "webviewId == 'twigline.repository' && webviewSection == 'branch.local' && !twiglineIsHead",
+          "when": "webviewId == 'twigline.repository' && webviewSection =~ /^(branch|badge)\\.local$/",
+          "group": "4_manage@0"
+        },
+        {
+          "command": "twigline.branch.browseFiles",
+          "when": "webviewId == 'twigline.repository' && webviewSection =~ /^(branch|badge)\\.local$/",
           "group": "4_manage@1"
         },
         {
@@ -780,8 +830,13 @@
         },
         {
           "command": "twigline.remoteBranch.compare",
-          "when": "webviewId == 'twigline.repository' && webviewSection == 'branch.remote'",
+          "when": "webviewId == 'twigline.repository' && webviewSection =~ /^(branch|badge)\\.remote$/",
           "group": "2_integrate@2"
+        },
+        {
+          "command": "twigline.remoteBranch.browseFiles",
+          "when": "webviewId == 'twigline.repository' && webviewSection =~ /^(branch|badge)\\.remote$/",
+          "group": "2_integrate@3"
         },
         {
           "command": "twigline.remoteBranch.delete",
@@ -842,6 +897,11 @@
           "command": "twigline.tag.showDetails",
           "when": "webviewId == 'twigline.repository' && webviewSection == 'tag'",
           "group": "1_checkout@3"
+        },
+        {
+          "command": "twigline.tag.browseFiles",
+          "when": "webviewId == 'twigline.repository' && webviewSection == 'tag'",
+          "group": "1_checkout@4"
         },
         {
           "command": "twigline.tag.push",
@@ -962,6 +1022,41 @@
           "command": "twigline.file.copyPath",
           "when": "webviewId == 'twigline.repository' && webviewSection =~ /^file\\.(unstaged|staged|commit)$/",
           "group": "4_reveal@2"
+        },
+        {
+          "command": "twigline.compareFile.openDiff",
+          "when": "webviewId == 'twigline.repository' && webviewSection == 'file.compare'",
+          "group": "1_open@1"
+        },
+        {
+          "command": "twigline.compareFile.openTarget",
+          "when": "webviewId == 'twigline.repository' && webviewSection == 'file.compare' && !twiglineDeleted",
+          "group": "1_open@2"
+        },
+        {
+          "command": "twigline.compareFile.openBase",
+          "when": "webviewId == 'twigline.repository' && webviewSection == 'file.compare' && twiglineChanged && !twiglineAdded",
+          "group": "1_open@3"
+        },
+        {
+          "command": "twigline.compareFile.openAllDiffs",
+          "when": "webviewId == 'twigline.repository' && webviewSection == 'file.compare' && twiglineChanged",
+          "group": "2_all@1"
+        },
+        {
+          "command": "twigline.compareFile.openAllTarget",
+          "when": "webviewId == 'twigline.repository' && webviewSection == 'file.compare' && twiglineChanged",
+          "group": "2_all@2"
+        },
+        {
+          "command": "twigline.compareFile.openAllBase",
+          "when": "webviewId == 'twigline.repository' && webviewSection == 'file.compare' && twiglineChanged",
+          "group": "2_all@3"
+        },
+        {
+          "command": "twigline.pr.showDiff",
+          "when": "webviewId == 'twigline.repository' && webviewSection == 'pr'",
+          "group": "1_pr@1"
         }
       ],
       "commandPalette": [
@@ -1050,6 +1145,10 @@
           "when": "false"
         },
         {
+          "command": "twigline.branch.browseFiles",
+          "when": "false"
+        },
+        {
           "command": "twigline.branch.rename",
           "when": "false"
         },
@@ -1087,6 +1186,10 @@
         },
         {
           "command": "twigline.remoteBranch.compare",
+          "when": "false"
+        },
+        {
+          "command": "twigline.remoteBranch.browseFiles",
           "when": "false"
         },
         {
@@ -1135,6 +1238,10 @@
         },
         {
           "command": "twigline.tag.showDetails",
+          "when": "false"
+        },
+        {
+          "command": "twigline.tag.browseFiles",
           "when": "false"
         },
         {
@@ -1226,6 +1333,34 @@
           "when": "false"
         },
         {
+          "command": "twigline.compareFile.openDiff",
+          "when": "false"
+        },
+        {
+          "command": "twigline.compareFile.openTarget",
+          "when": "false"
+        },
+        {
+          "command": "twigline.compareFile.openBase",
+          "when": "false"
+        },
+        {
+          "command": "twigline.compareFile.openAllDiffs",
+          "when": "false"
+        },
+        {
+          "command": "twigline.compareFile.openAllTarget",
+          "when": "false"
+        },
+        {
+          "command": "twigline.compareFile.openAllBase",
+          "when": "false"
+        },
+        {
+          "command": "twigline.pr.showDiff",
+          "when": "false"
+        },
+        {
           "command": "twigline.file.reveal",
           "when": "false"
         },
@@ -1247,6 +1382,10 @@
         },
         {
           "command": "twigline.view.history",
+          "when": "activeWebviewPanelId == 'twigline.repository'"
+        },
+        {
+          "command": "twigline.view.compare",
           "when": "activeWebviewPanelId == 'twigline.repository'"
         },
         {
@@ -1338,6 +1477,12 @@
         "command": "twigline.view.history",
         "key": "ctrl+shift+2",
         "mac": "cmd+shift+2",
+        "when": "activeWebviewPanelId == 'twigline.repository'"
+      },
+      {
+        "command": "twigline.view.compare",
+        "key": "ctrl+shift+3",
+        "mac": "cmd+shift+3",
         "when": "activeWebviewPanelId == 'twigline.repository'"
       },
       {

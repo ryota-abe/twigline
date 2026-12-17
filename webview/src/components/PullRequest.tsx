@@ -4,12 +4,12 @@ import { t } from '../i18n';
 import { loadPullRequests, uiAction } from '../store/actions';
 import { useStore } from '../store/store';
 import { cx } from '../util/format';
-import { Icon } from './ui';
+import { Icon, vsContext } from './ui';
 
 // Mark for the pull request (GitHub, GitLab merge request, Bitbucket Cloud) linked to a branch. The state is also told apart by icon, not color alone (same colors as GitHub):
 // under review is a green git-pull-request, draft a gray git-pull-request-draft,
 // merged a purple git-merge, and closed without merging (including declined or superseded on Bitbucket) a red git-pull-request-closed.
-// Pressing it opens the PR in the browser. Branches whose PR is merged or closed have a dimmed name, as ones that are fine to clean up (pr-done).
+// Pressing it opens the PR in the browser; right-clicking it offers the PR's diff in the Compare tab. Branches whose PR is merged or closed have a dimmed name, as ones that are fine to clean up (pr-done).
 
 const ICONS: Record<PullRequestState, string> = {
   open: 'git-pull-request',
@@ -47,6 +47,7 @@ export function PrChip({ pr, refName }: { pr: PullRequestInfo; refName: string }
       className={cx('pr-chip', pr.state)}
       title={t('pr.tooltip', prLabel(pr), pr.title, state, pr.baseRef, pr.headRef)}
       aria-label={`${prLabel(pr)} ${state}`}
+      data-vscode-context={vsContext('pr', { ref: refName })}
       onMouseDown={(e) => e.button === 0 && stop(e)}
       onDoubleClick={stop}
       onClick={(e) => {

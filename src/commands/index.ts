@@ -55,6 +55,7 @@ export function registerCommands(context: vscode.ExtensionContext, deps: Deps): 
   for (const id of PANEL_COMMANDS) reg(id, () => forwardToActive(id));
   reg('twigline.view.fileStatus', () => panels.activeRepo && panels.post(panels.activeRepo, { type: 'ui/showView', view: 'fileStatus' }));
   reg('twigline.view.history', () => panels.activeRepo && panels.post(panels.activeRepo, { type: 'ui/showView', view: 'history' }));
+  reg('twigline.view.compare', () => panels.activeRepo && panels.post(panels.activeRepo, { type: 'ui/showView', view: 'compare' }));
   reg('twigline.view.search', () => panels.activeRepo && panels.post(panels.activeRepo, { type: 'ui/showView', view: 'history', focusSearch: true }));
   reg('twigline.showOutput', () => env.output.show(true));
   reg('twigline.bitbucket.signOut', () => env.signOutBitbucket());

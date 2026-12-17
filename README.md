@@ -16,9 +16,10 @@ Twigline may suit you if:
 
 ## Features
 
-- **One repository, one editor tab.** "Uncommitted Changes | History" tabs, the history graph with lists of branches, tags, remote branches and stashes, and details / diffs side by side.
+- **One repository, one editor tab.** "Uncommitted Changes | History | Compare" tabs, the history graph with lists of branches, tags, remote branches and stashes, and details / diffs side by side.
   Actions sit where they apply: pull, push, merge and rebase for the current branch on the branch name in the tab row (clicking the ahead / behind counts also pushes / pulls); stash and discard inside the "Uncommitted Changes" tab; fetch, push branches, delete remote branches, branch, tag, terminal and settings under "…" at the right end of the tab row.
 - **Pull requests on your branches.** Branches with a pull request on GitHub (including GitHub Enterprise Server) or Bitbucket Cloud, or a merge request on GitLab, get a `#12` (GitLab: `!12`) badge colored by its state (open, draft, merged, closed), in the branch and remote branch lists, the history graph, the tab row and the dialogs that delete branches and remote branches; click it to open the pull request. Merged pull requests are still shown after the remote branch is deleted, so you can tell which local branches are done with. Public repositories need no sign-in.
+- **Compare branches without checking them out.** The "Compare" tab lists the commits and files a branch has that another does not (from where they branched, or tip to tip), with a side-by-side or unified diff of each file. It can also browse every file of a branch or tag, with fuzzy search (`Ctrl+P`). Nothing is checked out.
 - **Stage by file, hunk or line.** Stage, unstage or discard in the "Uncommitted Changes" tab, with the mouse or `Space` on the selected row.
 - **Rewrite history in dialogs.** Interactive rebase (reorder by dragging; pick, reword, edit, squash, fixup, drop), cherry-pick, revert, reset, amend; a rebase, merge, cherry-pick or revert that stops is shown in a banner with Continue and Abort.
 - **See the result before it runs.** Push, pull, merge, rebase, reset and branch deletion open a dialog that says what will happen: ahead / behind against the remote branch, predicted conflicts, whether a force push is needed, pushed commits a rebase would rewrite, and commits no branch, tag or remote branch would still have. Merged local and remote branches can be checked with one button and deleted together. Force stays off until you check it. Every action with options also previews the git command it will run.
@@ -51,7 +52,7 @@ Twigline works alongside VS Code's Source Control view and does not replace it.
 | Status Bar | Click `main ↑1 ↓2` |
 | Right-click in the Explorer or on an editor tab | "File History" |
 
-Keys in the panel: `Ctrl+Shift+1 / 2` (Uncommitted Changes / History), `Ctrl+F` (search history), `Ctrl+Shift+R` (refresh), `Ctrl+Enter` (commit),
+Keys in the panel: `Ctrl+Shift+1 / 2 / 3` (Uncommitted Changes / History / Compare), `Ctrl+F` (search history), `Ctrl+Shift+R` (refresh), `Ctrl+Enter` (commit),
 `↑ ↓ PageUp PageDown Home End` in lists, `Space` on the selected row of the file list or diff (toggle staging), `Shift+F10` (context menu).
 Fetch / pull / push are available as commands, so you can bind them to keys of your choice.
 
@@ -78,6 +79,16 @@ History has a single search box; a prefix selects the kind of search.
 | `a1c93e0` (7 or more hex digits) / `sha:feature/login` | Go to that commit |
 
 The filter button next to the search box chooses which branches, remote branches and stashes to show. The order is set with `twigline.history.order`.
+
+The "Compare" tab compares the branch at the top ("Compare") with the one you pick after the arrow ("Base").
+"From where they branched" (the default) shows only what the branch added since it left the base, like a pull request; "Tip to tip" compares the two latest versions.
+The base starts as the pull request's destination branch, or else the remote's default branch. Pick "No base (just view files)" to browse the files of the branch.
+The middle list shows the commits only the branch has; click one to see only its changes, and click it again to go back.
+On the left, "Changed Files" and "All Files" switch between the changed files and every file of the branch; `Ctrl+P` searches them by fuzzy match.
+Click a file to see it on the right, double-click to open it in an editor tab (read-only). Right-click offers opening the diff in a tab and opening the version of either branch; with several files selected (`Ctrl` / `Shift`), it opens them all.
+The "⋯" menu above the diff switches side by side / unified, shows the whole file, and ignores whitespace. Folded lines between changes open when clicked.
+Open it from a branch, remote branch or tag ("Compare This Branch", "Browse Files of This Branch" / "of This Tag"), from a pull request badge ("Show PR Diff"), with `Twigline: Show Compare`, or with the tab itself, which shows the last comparison or a list of branches to pick from.
+The Compare tab only reads the repository on your machine; fetch (the button next to "Last fetched") to compare with the latest remote branches.
 
 File history has a "Follow renames" toggle. When on, history continues past renames and commits are drawn as dots only; when off, the graph lines are drawn.
 
