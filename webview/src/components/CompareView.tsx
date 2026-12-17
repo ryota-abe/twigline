@@ -36,7 +36,7 @@ import { fuzzyFilter, type FuzzyMatch } from '../util/fuzzy';
 import { buildTree, flattenTree } from '../util/tree';
 import { CompareDiff } from './CompareDiff';
 import { PrChip, prOf } from './PullRequest';
-import { Button, Empty, Icon, IconButton, MenuButton, MenuItem, Splitter, Spinner, vsContext } from './ui';
+import { Button, Empty, Icon, IconButton, MenuButton, MenuItem, PathLabel, Splitter, Spinner, vsContext } from './ui';
 
 // The Compare tab. Top: the branch looked at (pressing it goes back to choosing one), the branch it is compared with, how, and when
 // the remotes were last fetched. Under it, the commits only the branch has; then the files on the left and the diff or file on the right.
@@ -114,10 +114,12 @@ function TargetPicker() {
         {items.map(({ item: r, match }, i) => {
           const pr = prOf(prs, r);
           const base = defaultBase(r.name);
+          // Branches, remote branches and tags are set apart by a gap (only while the list is in that order, not while filtering)
+          const kindBreak = !query && i > 0 && items[i - 1].item.kind !== r.kind;
           return (
             <div
               key={r.fullName}
-              className={cx('picker-row', i === cursor && 'cursor')}
+              className={cx('picker-row', i === cursor && 'cursor', kindBreak && 'kind-break')}
               role="option"
               aria-selected={i === cursor}
               onMouseEnter={() => setCursor(i)}
@@ -125,15 +127,17 @@ function TargetPicker() {
               title={base ? t('compare.pick.rowTitle', r.name, base) : t('compare.pick.rowTitleNone', r.name)}
             >
               <Icon name={refIcon(r)} />
-              <span className="name">
-                <Highlighted text={r.name} positions={match.positions} />
+              <span className="picker-main">
+                <span className="name">
+                  <Highlighted text={r.name} positions={match.positions} />
+                </span>
+                {pr && <PrChip pr={pr} refName={r.fullName} />}
               </span>
-              {pr && <PrChip pr={pr} refName={r.fullName} />}
               <span className="picker-base">{base ? `← ${base}` : t('compare.noBaseShort')}</span>
-              <span className="spacer" />
               <Button
                 small
-                className="picker-browse"
+                icon="files"
+                className="picker-browse ghost"
                 onClick={(e) => {
                   e.stopPropagation();
                   void browseFiles(r.name);
@@ -587,9 +591,7 @@ function RightPane() {
     const diff = s.diff;
     const header = (
       <div className="diff-head">
-        <span className="path" title={diff.path}>
-          {diff.path}
-        </span>
+        <PathLabel path={diff.path} />
         {file && !file.binary && (
           <span className="num">
             {file.additions ? <span className="add">+{file.additions}</span> : null}
@@ -625,9 +627,7 @@ function RightPane() {
     const c = s.content;
     const header = (
       <div className="diff-head">
-        <span className="path" title={c.path}>
-          {c.path}
-        </span>
+        <PathLabel path={c.path} />
         <span className="dim">{shortSha(c.sha)}</span>
         <span className="spacer" />
         {s.paneLoading && <Spinner small />}
@@ -690,10 +690,10 @@ function OpenButtons({ path, file }: { path: string; file: ChangedFile | undefin
       <Button small icon="diff" title={t('compare.openDiff')} onClick={() => openDiffTab(path)}>
         {t('compare.openDiff.short')}
       </Button>
-      <Button small icon="go-to-file" title={t('compare.openVersionOf', names.target)} disabled={file?.status === 'D'} onClick={() => openTargetVersion(path)}>
+      <Button small className="ghost" icon="go-to-file" title={t('compare.openVersionOf', names.target)} disabled={file?.status === 'D'} onClick={() => openTargetVersion(path)}>
         <span className="open-btn-name">{names.target || t('compare.openTarget.short')}</span>
       </Button>
-      <Button small icon="go-to-file" title={baseTitle} disabled={!left || !file || file.status === 'A'} onClick={() => openBaseVersion(path)}>
+      <Button small className="ghost" icon="go-to-file" title={baseTitle} disabled={!left || !file || file.status === 'A'} onClick={() => openBaseVersion(path)}>
         <span className="open-btn-name">{names.base ?? t('compare.openBase.short')}</span>
       </Button>
     </span>

@@ -24,6 +24,17 @@ export function Button({
   );
 }
 
+/** A file path as its name (the part you look for) and its folder (quiet) */
+export function PathLabel({ path }: { path: string }) {
+  const i = path.lastIndexOf('/');
+  return (
+    <span className="path" title={path}>
+      <span className="path-name">{path.slice(i + 1)}</span>
+      {i >= 0 && <span className="path-dir">{path.slice(0, i)}</span>}
+    </span>
+  );
+}
+
 export function IconButton({ icon, title, className, ...rest }: ButtonHTMLAttributes<HTMLButtonElement> & { icon: string; title: string }) {
   return (
     <button type="button" className={cx('icon-btn', className)} title={title} aria-label={title} {...rest}>

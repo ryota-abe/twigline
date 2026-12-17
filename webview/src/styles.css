@@ -2730,3 +2730,260 @@ body.vscode-high-contrast .side-item.on {
 .base-list .search-box {
   flex: 0 0 auto;
 }
+
+/* ---------------------------------------------------------------- Visual rhythm
+   Three levels of emphasis, so the eye lands on the main action without reading:
+   - the main action of a screen is the one filled button in the accent color (Commit);
+   - actions on a section are outlined (Stage all, stage a hunk) or text buttons (Stash, discard a hunk);
+   - switches of how things are shown (list / tree, layout) are icons that stay quiet until pointed at.
+   Section headings share one height and look, list columns sit on the sidebar color and content on the editor color,
+   so panes are told apart by tone as well as by lines. */
+:root {
+  --twigline-gh-h: 26px;
+}
+
+/* Text button: there when needed, but not the point of the screen */
+.btn.ghost {
+  background: transparent;
+  color: var(--twigline-muted);
+}
+.btn.ghost:hover:not(:disabled) {
+  background: var(--twigline-hover);
+  color: var(--twigline-fg);
+}
+/* Outlined in the accent color: the next step in the flow toward the main action */
+.btn.outline-accent,
+.btn.stage-all {
+  background: transparent;
+  border-color: var(--twigline-btn-bg);
+  color: var(--twigline-fg);
+}
+.btn.outline-accent:hover:not(:disabled),
+.btn.stage-all:hover:not(:disabled) {
+  background: var(--twigline-btn-bg);
+  color: var(--twigline-btn-fg);
+}
+.icon-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+/* Switches of how things are shown stay quiet until pointed at (or turned on) */
+.toggle .icon-btn,
+.fs-gh .icon-btn,
+.files-head .icon-btn,
+.compare-files-head .icon-btn {
+  opacity: 0.55;
+}
+.toggle .icon-btn:hover:not(:disabled),
+.toggle .icon-btn.on,
+.fs-gh .icon-btn:hover:not(:disabled),
+.files-head .icon-btn:hover:not(:disabled),
+.compare-files-head .icon-btn:hover:not(:disabled) {
+  opacity: 1;
+}
+.toggle .icon-btn.on {
+  background: transparent;
+  color: var(--twigline-fg);
+  box-shadow: inset 0 -2px 0 var(--twigline-focus);
+}
+.gh-sep {
+  width: 1px;
+  height: 14px;
+  margin: 0 4px;
+  background: var(--twigline-border);
+}
+.discard-btn:hover:not(:disabled) {
+  color: var(--twigline-error);
+}
+
+/* One look for every section heading */
+.fs-gh,
+.files-head,
+.compare-commit-list .section-head,
+.compare-files-head {
+  min-height: var(--twigline-gh-h);
+  padding: 0 6px 0 10px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--vscode-sideBarSectionHeader-foreground, var(--twigline-fg));
+  background: var(--vscode-sideBarSectionHeader-background, rgba(128, 128, 128, 0.08));
+  border-bottom: 1px solid var(--twigline-border);
+}
+.compare-files-head {
+  margin-bottom: 6px;
+}
+
+/* List columns on the sidebar color, content on the editor color */
+.fs-left,
+.detail-meta,
+.compare-files {
+  background: var(--twigline-side-bg);
+}
+
+/* Uncommitted Changes: the flow runs top to bottom — changes, staged, commit.
+   The staged list carries the accent at its edge, the same color as the Commit button it feeds */
+.fs-group.staged > .fs-gh {
+  box-shadow: inset 3px 0 0 var(--twigline-btn-bg);
+}
+.fs-group.staged {
+  border-bottom: none;
+}
+.cm-opts {
+  gap: 10px;
+}
+.cm-commit-group {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.btn.commit-btn {
+  justify-content: center;
+  min-width: 120px;
+  padding: 5px 20px;
+  font-weight: 600;
+}
+.commitbox .btn.ghost {
+  padding-left: 6px;
+  padding-right: 8px;
+}
+
+/* Diff headings: the file name is what you look for; settings that are rarely changed stay quiet */
+.diff-head {
+  min-height: 30px;
+}
+.diff-head .path {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  font-weight: normal;
+  text-overflow: clip;
+}
+.diff-head .path-name {
+  flex-shrink: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--twigline-fg);
+}
+.diff-head .path-dir {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--twigline-muted);
+}
+.diff-head .select {
+  background: transparent;
+  border-color: transparent;
+  color: var(--twigline-muted);
+}
+.diff-head .select:hover,
+.diff-head .select:focus {
+  border-color: var(--twigline-border);
+  color: var(--twigline-fg);
+}
+.diff-head > .check {
+  color: var(--twigline-muted);
+  font-size: 12px;
+}
+
+/* History: the subject of the selected commit leads its details */
+.meta-head .msg {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+/* Header: the current branch is the anchor of the right side; push / pull read as buttons when there is something to send or get */
+.head-status .menu-btn-label {
+  font-weight: 600;
+}
+.head-status .sync-group {
+  border-color: var(--twigline-btn-bg);
+  background: color-mix(in srgb, var(--twigline-btn-bg) 16%, transparent);
+}
+.head-status .sync {
+  padding: 0 8px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 20px;
+}
+.head-status .sync + .sync {
+  border-left-color: var(--twigline-btn-bg);
+}
+
+/* Compare: the bar is the heading of the tab — "this branch → against that one" reads as a pair of chips */
+.compare-bar {
+  min-height: 40px;
+  padding: 6px 12px;
+  gap: 8px;
+  background: var(--twigline-toolbar-bg);
+}
+.compare-ref {
+  padding: 3px 10px;
+  border-color: transparent;
+  border-radius: 4px;
+  background: var(--twigline-sel-inactive);
+  font-size: 14px;
+  font-weight: 600;
+}
+.compare-bar .menu-btn {
+  height: 26px;
+  padding: 0 8px;
+  border: 1px solid var(--twigline-border);
+  border-radius: 4px;
+}
+.compare-bar .menu-btn-label {
+  font-size: 13px;
+}
+.compare-bar .seg {
+  margin-left: 8px;
+}
+.compare-fetched {
+  font-size: 11px;
+}
+.compare-files-head .seg button {
+  font-weight: normal;
+}
+/* Opening in a tab: the diff is the usual choice, the versions of each branch are text buttons */
+.open-btns .btn.small.ghost {
+  padding: 1px 4px;
+}
+
+/* Choosing a branch to compare: a page of its own with a title, one big search field and rows in columns */
+.compare-picker {
+  padding: 20px 24px;
+  gap: 12px;
+}
+.compare-picker-title {
+  font-size: 16px;
+  font-weight: 600;
+}
+.compare-picker-search {
+  height: 30px;
+  padding-left: 8px;
+  font-size: 13px;
+}
+.picker-row {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 45%) minmax(0, 1fr) auto;
+  gap: 8px;
+  height: 30px;
+}
+.picker-row.kind-break {
+  margin-top: 10px;
+}
+.picker-main {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.picker-row > .codicon {
+  color: var(--twigline-muted);
+}

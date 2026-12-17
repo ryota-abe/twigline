@@ -8,7 +8,7 @@ import { set as setStore, useStore } from '../store/store';
 import { useSyntax } from '../syntax/highlighter';
 import { FONT_BOLD, FONT_ITALIC, FONT_STRIKETHROUGH, FONT_UNDERLINE, mergeHighlights, type Tok } from '../syntax/tokens';
 import { cx, shortSha } from '../util/format';
-import { Button, Checkbox, Empty, Icon, IconButton, Select, Spinner } from './ui';
+import { Button, Checkbox, Empty, Icon, IconButton, PathLabel, Select, Spinner } from './ui';
 
 // Showing and operating on a diff. Drawn by hand to support hunk and line operations.
 
@@ -132,9 +132,7 @@ export function DiffView({ diff, onShowAll }: { diff: FileDiff; onShowAll?: () =
   return (
     <div className="diff">
       <div className="diff-head">
-        <span className="path" title={diff.path}>
-          {diff.path}
-        </span>
+        <PathLabel path={diff.path} />
         <span className="dim">{targetLabel}</span>
         <span className="spacer" />
         {loading && <Spinner small />}
@@ -166,12 +164,12 @@ export function DiffView({ diff, onShowAll }: { diff: FileDiff; onShowAll?: () =
         hunkButtons={(h) => (
           <span className="hunk-btns">
             {canDiscard && (
-              <Button small onClick={() => void applyLines(diff, hunkIds(h), 'discard')}>
+              <Button small className="ghost" onClick={() => void applyLines(diff, hunkIds(h), 'discard')}>
                 {t('diff.discardHunk')}
               </Button>
             )}
             {canStage && (
-              <Button small onClick={() => void applyLines(diff, hunkIds(h), 'stage')}>
+              <Button small className="outline-accent" onClick={() => void applyLines(diff, hunkIds(h), 'stage')}>
                 {t('diff.stageHunk')}
               </Button>
             )}
