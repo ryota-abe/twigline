@@ -3,6 +3,7 @@ import type { BranchComparison, ChangedFile, CompareMode, DiffHunk, DiffTarget, 
 import { t } from '../i18n';
 import { isCancelled } from '../rpc/RpcClient';
 import { expandGap } from '../util/diffExpand';
+import { shortSha } from '../util/format';
 import { confirm, fetchRemote, getRpc, reportError, saveUi, setView, uiAction } from './actions';
 import { get as getMain } from './store';
 
@@ -254,6 +255,18 @@ export function changedFiles(s: CompareState): ChangedFile[] {
 /** The revision the right side of the list shows (the commit when narrowed, else the tip of the target) */
 export function shownSha(s: CompareState): string | undefined {
   return s.commit ?? s.result?.target.sha;
+}
+
+/** What the two sides of the shown diff are called: the branch names, or the commit and its parent when one commit is shown */
+export function sideNames(s: Pick<CompareState, 'commit' | 'commitParent' | 'result' | 'sel'>): {
+  target: string;
+  base: string | null;
+  /** The left side is where the branch split off from the base, not the base's tip */
+  splitPoint: boolean;
+} {
+  if (s.commit) return { target: shortSha(s.commit), base: s.commitParent ? shortSha(s.commitParent) : null, splitPoint: false };
+  const r = s.result;
+  return { target: r?.target.ref ?? s.sel?.target ?? '', base: r?.base?.ref ?? null, splitPoint: !!r?.base && s.sel?.mode === 'mergeBase' };
 }
 
 /** The revision the left side of the diff comes from */

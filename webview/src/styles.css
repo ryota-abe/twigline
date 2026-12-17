@@ -2549,12 +2549,23 @@ body.vscode-high-contrast .side-item.on {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  flex-shrink: 0;
+  flex-shrink: 1;
+  min-width: 0;
 }
 .open-btns .btn.small {
   padding: 1px 6px;
   font-size: 11px;
   gap: 4px;
+}
+.open-btns .btn.small {
+  min-width: 0;
+}
+.open-btns .open-btn-name {
+  max-width: 160px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .dl.view {
   grid-template-columns: 52px 1fr;
