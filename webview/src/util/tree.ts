@@ -10,15 +10,19 @@ export interface TreeNode<T> {
 
 export function buildTree<T>(items: T[], pathOf: (item: T) => string): TreeNode<T>[] {
   const root: TreeNode<T> = { name: '', path: '', children: [] };
+  // Folders by full path, so that a tree of every file in a large repository is built in one pass
+  const folders = new Map<string, TreeNode<T>>();
   for (const item of items) {
     const parts = pathOf(item).split('/');
     let node = root;
+    let path = '';
     for (let i = 0; i < parts.length - 1; i++) {
       const name = parts[i];
-      const path = parts.slice(0, i + 1).join('/');
-      let child = node.children.find((c) => c.item === undefined && c.name === name);
+      path = i === 0 ? name : `${path}/${name}`;
+      let child = folders.get(path);
       if (!child) {
         child = { name, path, children: [] };
+        folders.set(path, child);
         node.children.push(child);
       }
       node = child;

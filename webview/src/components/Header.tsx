@@ -2,13 +2,14 @@ import type { ViewKind } from '../../../shared/protocol';
 import { handleCommand } from '../commands';
 import { t } from '../i18n';
 import { openDialog, setView, uncommittedCount } from '../store/actions';
+import { showCompareTab } from '../store/compare';
 import { useStore } from '../store/store';
 import { cx, shortSha } from '../util/format';
 import { HistoryFilter } from './History';
 import { PrChip, prOf } from './PullRequest';
 import { Icon, MenuButton, MenuItem, Spinner } from './ui';
 
-// One row across the top of the panel (full width): the "Uncommitted Changes | History" tabs, history search and filter, the running operation,
+// One row across the top of the panel (full width): the "Uncommitted Changes | History | Compare" tabs, history search and filter, the running operation,
 // the current branch (pressing it opens actions for the current branch; with its PR mark if there is one), and actions for the whole repository (...).
 // The search and filter, and the branch with the actions on the right, are each one group that wraps as a whole.
 // Actions for the whole panel are not put in the editor title bar (they would sit beside VS Code's own buttons at a different level).
@@ -21,6 +22,7 @@ export function Header() {
       <div className="tabs" role="tablist">
         <Tab view="fileStatus" current={view} icon="diff-multiple" label={t('tab.uncommitted')} count={count} />
         <Tab view="history" current={view} icon="history" label={t('tab.history')} />
+        <Tab view="compare" current={view} icon="git-compare" label={t('tab.compare')} />
       </div>
       {/* Each group wraps as a whole, so a narrow panel moves a whole group to the next line instead of single buttons */}
       {view === 'history' && (
@@ -114,7 +116,7 @@ function PanelMenu() {
 function Tab({ view, current, icon, label, count }: { view: ViewKind; current: ViewKind; icon: string; label: string; count?: number }) {
   const on = view === current;
   return (
-    <button type="button" role="tab" aria-selected={on} className={cx('tab', on && 'on')} onClick={() => setView(view)}>
+    <button type="button" role="tab" aria-selected={on} className={cx('tab', on && 'on')} onClick={() => (view === 'compare' ? showCompareTab() : setView(view))}>
       <Icon name={icon} />
       {/* data-label lets the CSS reserve the width of the bold (selected) label, so switching tabs does not move them */}
       <span className="tab-label" data-label={label}>

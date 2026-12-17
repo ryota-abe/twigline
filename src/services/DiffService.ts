@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { readFile, stat } from 'node:fs/promises';
 import * as path from 'node:path';
-import type { CommitDetail, DiffFileMode, DiffTarget, FileDiff, RpcParams, Sha } from '../../shared/protocol';
+import type { CommitDetail, DiffFileMode, DiffTarget, FileContent, FileDiff, RpcParams, Sha, TreeNames } from '../../shared/protocol';
 import { chooseEncoding, decode, displayName } from '../git/encoding';
 import { GitError } from '../git/errors';
 import { parseRawDiff, type RawFileDiff } from '../git/parsers/diff';
@@ -32,6 +32,12 @@ const IMAGE_TYPES: Record<string, string> = {
 };
 
 const DIFF_COMMON = ['--no-color', '--no-ext-diff'];
+/** Context lines that cover a whole file ("Show whole file") */
+const WHOLE_FILE_CONTEXT = 10_000_000;
+/** Largest file shown in the panel as text */
+const MAX_CONTENT_BYTES = 8 * 1024 * 1024;
+/** Upper limit of the paths of a tree (git ls-tree -r) */
+const MAX_TREE_PATHS = 200_000;
 
 /** Diffs and commit details. Keeps the raw bytes of a diff under a diffId. */
 export class DiffService {
@@ -121,7 +127,7 @@ export class DiffService {
   async get(p: Omit<RpcParams<'diff/file'>, 'repo'>, signal?: AbortSignal): Promise<FileDiff> {
     const rel = this.repo.relPath(p.path);
     const oldRel = p.oldPath ? this.repo.relPath(p.oldPath) : undefined;
-    const context = Math.min(Math.max(Math.round(p.context), 0), 25);
+    const context = p.wholeFile ? WHOLE_FILE_CONTEXT : Math.min(Math.max(Math.round(p.context), 0), 25);
     const ws = p.ignoreWhitespace ? ['-w'] : [];
     const r = this.repo.runner;
     const target = p.target;
@@ -251,6 +257,50 @@ export class DiffService {
       diff.image = await this.loadImages(target, rel, oldRel, untracked, mime);
     }
     return diff;
+  }
+
+  // -------------------------------------------------------------------------
+  // Files of a commit (reading a branch without checking it out)
+  // -------------------------------------------------------------------------
+
+  /** Paths of every file in the tree of a commit (submodules included, as their path) */
+  async treeNames(sha: Sha, signal?: AbortSignal): Promise<TreeNames> {
+    const res = await this.repo.runner.run(['ls-tree', '-r', '-z', '--name-only', '--full-tree', '--end-of-options', sha], { signal, maxStdoutBytes: 256 * 1024 * 1024 });
+    const all = res.stdout.toString('utf8').split('\0').filter((x) => x.length > 0);
+    return { sha, paths: all.slice(0, MAX_TREE_PATHS), truncated: res.truncated || all.length > MAX_TREE_PATHS };
+  }
+
+  /** Content of a file at a commit, decoded for showing in the panel */
+  async fileContent(sha: Sha, p: string, signal?: AbortSignal): Promise<FileContent> {
+    const rel = this.repo.relPath(p);
+    const spec = `${sha}:${rel}`;
+    const r = this.repo.runner;
+    const type = await r.run(['cat-file', '-t', spec], { signal, noThrow: true });
+    const kind = type.stdout.toString('utf8').trim();
+    if (type.exitCode !== 0 || kind !== 'blob') {
+      return { sha, path: rel, missing: true, binary: false, size: 0, encoding: '' };
+    }
+    const sizeRes = await r.run(['cat-file', '-s', spec], { signal });
+    const size = Number(sizeRes.stdout.toString('utf8').trim()) || 0;
+    const mime = IMAGE_TYPES[path.extname(rel).toLowerCase()];
+    if (size > MAX_CONTENT_BYTES && !(mime && size <= MAX_IMAGE_BYTES)) {
+      return { sha, path: rel, binary: false, tooLarge: true, size, encoding: '' };
+    }
+    const res = await r.run(['cat-file', 'blob', spec], { signal, maxStdoutBytes: MAX_CONTENT_BYTES + 1 });
+    const buf = res.stdout;
+    const binary = buf.subarray(0, 8000).includes(0);
+    const out: FileContent = { sha, path: rel, binary, size, encoding: '' };
+    if (mime && (binary || mime === 'image/svg+xml') && size <= MAX_IMAGE_BYTES) out.image = `data:${mime};base64,${buf.toString('base64')}`;
+    if (binary) return out;
+    const encoding = chooseEncoding(buf.subarray(0, 64 * 1024), this.repo.env.encodingFor(this.repo.resolvePath(rel)));
+    let text = decode(buf, encoding);
+    if (text.charCodeAt(0) === 0xfeff) text = text.slice(1);
+    const lines = text.split('\n');
+    // A final line end does not start another line
+    if (lines.length > 0 && lines[lines.length - 1] === '') lines.pop();
+    out.encoding = displayName(encoding);
+    out.lines = lines.map((l) => (l.endsWith('\r') ? l.slice(0, -1) : l));
+    return out;
   }
 
   /** State of the index and working tree when fetched. Compared before a line-level operation and not applied if it differs */

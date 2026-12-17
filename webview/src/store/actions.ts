@@ -601,7 +601,8 @@ export async function refreshVisibleDiff(): Promise<void> {
 export function setDiffOpts(patch: Partial<TwiglineState['diffOpts']>): void {
   set({ diffOpts: { ...get().diffOpts, ...patch } });
   const s = get();
-  if (s.view === 'fileStatus') void loadFsDiff();
+  if (s.view === 'compare') void import('./compare').then((m) => m.loadPane());
+  else if (s.view === 'fileStatus') void loadFsDiff();
   else if (s.selected[0] === UNCOMMITTED) void refreshVisibleDiff();
   else if (s.detailFile) void selectDetailFile(s.detailFile);
 }
@@ -978,6 +979,8 @@ function onHostEvent(e: HostEvent): void {
         setQuery({ path: e.path, follow: true, search: undefined });
       } else if (e.focusSearch) {
         focusSearch();
+      } else if (e.view === 'compare') {
+        void import('./compare').then((m) => m.showCompareTab());
       } else {
         setView(e.view);
       }
@@ -1010,6 +1013,7 @@ async function applyChanges(): Promise<void> {
     // Re-read up to the number of loaded items, keeping the selected SHA and the scroll position
     await reloadLog({ keep: true });
     if (get().selected.length > 0 && get().selected[0] !== UNCOMMITTED) void loadDetail(get().detail?.parentIndex);
+    void import('./compare').then((m) => m.onRefsChanged());
   }
   if (kinds.has('status') || kinds.has('head') || kinds.has('sequence')) await refreshVisibleDiff();
   if (kinds.has('head') && get().view === 'fileStatus') void loadCommitInfo();

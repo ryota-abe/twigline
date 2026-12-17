@@ -1,6 +1,9 @@
 import { existsSync } from 'node:fs';
+import { stat } from 'node:fs/promises';
 import * as path from 'node:path';
-import type { RefComparison, Sha } from '../../shared/protocol';
+import type { BranchComparison, CompareMode, CompareSide, RefComparison, Sha } from '../../shared/protocol';
+import { parseRawNumstat } from '../git/parsers/diffTree';
+import { LOG_FORMAT, parseLog } from '../git/parsers/log';
 import type { RepoModel } from '../repo/RepoModel';
 
 // How two commits relate, for the dialogs that show what an operation would do before it runs.
@@ -8,6 +11,9 @@ import type { RepoModel } from '../repo/RepoModel';
 
 /** Upper limit of incomingFiles */
 const MAX_FILES = 2000;
+/** Upper limits of the files and commits of a comparison of branches (the same limit as the changed files of a commit) */
+const MAX_COMPARE_FILES = 2000;
+const MAX_COMPARE_COMMITS = 1000;
 
 export class CompareService {
   constructor(private readonly repo: RepoModel) {}
@@ -95,6 +101,64 @@ export class CompareService {
     // --exclude takes the name without refs/heads/ for --branches (a branch name has no glob characters)
     const res = await this.repo.runner.run(['rev-list', '--count', a, `^${b}`, '--not', ...(branch ? [`--exclude=${branch}`] : []), '--branches', '--tags', '--remotes'], { signal });
     return Number(res.stdout.toString('utf8').trim()) || 0;
+  }
+
+  /**
+   * Compare two branches (or any two commits) without checking out: the commits only the target has and the files changed.
+   * mergeBase mode diffs from the merge base (base...target); tips mode diffs the two tips (base target).
+   * Without base, only the target is resolved (for looking at its files). null when a side does not resolve to a commit
+   */
+  async branches(target: string, base: string | undefined, mode: CompareMode, signal?: AbortSignal): Promise<BranchComparison | null> {
+    const [t, b, lastFetch] = await Promise.all([this.resolve(target, signal), base ? this.resolve(base, signal) : Promise.resolve(null), this.lastFetch()]);
+    if (!t || (base && !b)) return null;
+    const targetSide: CompareSide = { ref: target, sha: t };
+    const fetched = lastFetch === undefined ? {} : { lastFetch };
+    if (!base || !b) {
+      return { target: targetSide, base: null, mode, mergeBase: null, from: null, commits: [], ahead: 0, behind: 0, files: [], ...fetched };
+    }
+    const runner = this.repo.runner;
+    const [counts, mb, log] = await Promise.all([
+      runner.run(['rev-list', '--left-right', '--count', `${b}...${t}`], { signal }),
+      runner.run(['merge-base', b, t], { signal, noThrow: true }),
+      // One more than the limit, to tell whether there are more
+      runner.run(['log', '-z', `--format=${LOG_FORMAT}`, `--max-count=${MAX_COMPARE_COMMITS + 1}`, `${b}..${t}`, '--'], { signal }),
+    ]);
+    const [behind, ahead] = counts.stdout.toString('utf8').trim().split(/\s+/).map(Number);
+    const mergeBase = mb.exitCode === 0 ? mb.stdout.toString('utf8').trim() : null;
+    const from = mode === 'mergeBase' && mergeBase ? mergeBase : b;
+    const filesOut = await runner.run(['diff', '--raw', '--numstat', '-z', '-M', '--no-color', '--no-ext-diff', from, t, '--'], { signal });
+    const allFiles = parseRawNumstat(filesOut.stdout);
+    const rows = parseLog(log.stdout);
+    const result: BranchComparison = {
+      target: targetSide,
+      base: { ref: base, sha: b },
+      mode,
+      mergeBase,
+      from,
+      commits: rows.slice(0, MAX_COMPARE_COMMITS),
+      ahead: ahead || 0,
+      behind: behind || 0,
+      files: allFiles.slice(0, MAX_COMPARE_FILES),
+      ...fetched,
+    };
+    if (rows.length > MAX_COMPARE_COMMITS) result.commitsTruncated = true;
+    if (allFiles.length > MAX_COMPARE_FILES) result.filesTruncated = true;
+    return result;
+  }
+
+  /** When the repository last fetched (UNIX seconds): the time FETCH_HEAD was written. undefined when it never fetched */
+  async lastFetch(): Promise<number | undefined> {
+    // FETCH_HEAD belongs to each worktree; a fetch in another worktree writes its own, so take the newest
+    const times = await Promise.all(
+      [...new Set([this.repo.gitDir, this.repo.commonDir])].map((dir) =>
+        stat(path.join(dir, 'FETCH_HEAD')).then(
+          (s) => Math.floor(s.mtimeMs / 1000),
+          () => undefined,
+        ),
+      ),
+    );
+    const known = times.filter((x): x is number => x !== undefined);
+    return known.length > 0 ? Math.max(...known) : undefined;
   }
 
   /** The commit a revision names. null when it does not resolve */
