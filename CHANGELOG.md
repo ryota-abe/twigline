@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.6.1
 
 - Compare tab: the arrow between the two branches points from the branch to its base (feature → main), the direction its changes go, as in a pull request
 - Compare tab: the menu that opened the diff or either version in a tab was cut off by the header of the diff. It is replaced by three buttons, "Diff" and one named after each side (the branch names, or the commit and its parent when one commit is shown), and the "⋯" menu next to them now shows in full
