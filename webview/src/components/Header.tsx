@@ -2,7 +2,7 @@ import type { ViewKind } from '../../../shared/protocol';
 import { handleCommand } from '../commands';
 import { t } from '../i18n';
 import { openDialog, setView, uncommittedCount } from '../store/actions';
-import { showCompareTab } from '../store/compare';
+import { showCompareTab, useCompare } from '../store/compare';
 import { useStore } from '../store/store';
 import { cx, shortSha } from '../util/format';
 import { HistoryFilter } from './History';
@@ -17,12 +17,16 @@ import { Icon, MenuButton, MenuItem, Spinner } from './ui';
 export function Header() {
   const view = useStore((s) => s.view);
   const count = useStore(uncommittedCount);
+  // The branch being compared, or the one the tab will show again when pressed
+  const sel = useCompare((s) => s.sel?.target);
+  const last = useStore((s) => s.ui.compareLast?.target);
+  const compareRef = sel ?? last;
   return (
     <div className="header">
       <div className="tabs" role="tablist">
         <Tab view="fileStatus" current={view} icon="diff-multiple" label={t('tab.uncommitted')} count={count} />
         <Tab view="history" current={view} icon="history" label={t('tab.history')} />
-        <Tab view="compare" current={view} icon="git-compare" label={t('tab.compare')} />
+        <Tab view="compare" current={view} icon="git-compare" label={t('tab.compare')} refName={compareRef} />
       </div>
       {/* Each group wraps as a whole, so a narrow panel moves a whole group to the next line instead of single buttons */}
       {view === 'history' && (
@@ -113,7 +117,22 @@ function PanelMenu() {
 }
 
 /** Tabs that switch the whole screen. They are a level above search and filter, so icon, weight and a divider make that clear */
-function Tab({ view, current, icon, label, count }: { view: ViewKind; current: ViewKind; icon: string; label: string; count?: number }) {
+function Tab({
+  view,
+  current,
+  icon,
+  label,
+  count,
+  refName,
+}: {
+  view: ViewKind;
+  current: ViewKind;
+  icon: string;
+  label: string;
+  count?: number;
+  /** Branch shown after the label (the branch being compared on the Compare tab) */
+  refName?: string;
+}) {
   const on = view === current;
   return (
     <button type="button" role="tab" aria-selected={on} className={cx('tab', on && 'on')} onClick={() => (view === 'compare' ? showCompareTab() : setView(view))}>
@@ -122,6 +141,11 @@ function Tab({ view, current, icon, label, count }: { view: ViewKind; current: V
       <span className="tab-label" data-label={label}>
         {label}
       </span>
+      {refName && (
+        <span className="tab-ref" title={refName}>
+          {refName}
+        </span>
+      )}
       {!!count && (
         <span className="count" title={t('tab.changedFiles', String(count))}>
           {count}

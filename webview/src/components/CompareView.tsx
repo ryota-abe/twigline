@@ -12,6 +12,7 @@ import {
   fetchForCompare,
   knownLineCount,
   leftSha,
+  sideNames,
   openBaseVersion,
   openCompare,
   openDiffTab,
@@ -240,14 +241,14 @@ function CompareBar() {
         <Icon name="git-branch" />
         <span className="ellipsis">{sel.target}</span>
       </button>
-      <Icon name="arrow-left" className="compare-arrow" />
+      <Icon name="arrow-right" className="compare-arrow" />
       <BasePicker />
       {sel.base && (
         <span className="seg" role="radiogroup" aria-label={t('compare.mode')}>
-          <button type="button" role="radio" aria-checked={sel.mode === 'mergeBase'} className={cx(sel.mode === 'mergeBase' && 'on')} onClick={() => setMode('mergeBase')} title={t('compare.mode.mergeBaseTitle')}>
+          <button type="button" role="radio" aria-checked={sel.mode === 'mergeBase'} className={cx(sel.mode === 'mergeBase' && 'on')} onClick={() => setMode('mergeBase')} title={t('compare.mode.mergeBaseTitle', sel.target, result?.base?.ref ?? sel.base ?? '')}>
             {t('compare.mode.mergeBase')}
           </button>
-          <button type="button" role="radio" aria-checked={sel.mode === 'tips'} className={cx(sel.mode === 'tips' && 'on')} onClick={() => setMode('tips')} title={t('compare.mode.tipsTitle')}>
+          <button type="button" role="radio" aria-checked={sel.mode === 'tips'} className={cx(sel.mode === 'tips' && 'on')} onClick={() => setMode('tips')} title={t('compare.mode.tipsTitle', sel.target, result?.base?.ref ?? sel.base ?? '')}>
             {t('compare.mode.tips')}
           </button>
         </span>
@@ -326,7 +327,7 @@ function CommitList() {
   return (
     <div className="compare-commit-list">
       <div className="section-head">
-        <span>{t('compare.commits', String(result.ahead))}</span>
+        <span>{t('compare.commits', String(result.ahead), result.target.ref)}</span>
         {result.behind > 0 && <span className="dim">{t('compare.behind', String(result.behind), result.base?.ref ?? '')}</span>}
         <span className="spacer" />
         {commit && (
@@ -336,7 +337,7 @@ function CommitList() {
         )}
       </div>
       <div className="compare-commit-rows" role="listbox">
-        {result.commits.length === 0 && <div className="list-empty small">{t('compare.noCommits')}</div>}
+        {result.commits.length === 0 && <div className="list-empty small">{t('compare.noCommits', result.target.ref)}</div>}
         {result.commits.map((c) => (
           <div
             key={c.sha}
@@ -598,7 +599,7 @@ function RightPane() {
         {ignoreWs && <span className="chip">{t('diff.ignoreWs')}</span>}
         <span className="spacer" />
         {s.paneLoading && <Spinner small />}
-        <OpenMenu path={diff.path} file={file} />
+        <OpenButtons path={diff.path} file={file} />
         <MenuButton icon="ellipsis" title={t('compare.diffMenu')} align="right" direction="down" menu>
           {(close) => (
             <>
@@ -670,21 +671,31 @@ function RightPane() {
   );
 }
 
-/** Opening the file in an editor tab: the icon opens the diff, ▾ chooses the diff or either version */
-function OpenMenu({ path, file }: { path: string; file: ChangedFile | undefined }) {
-  const hasLeft = !!leftSha(useCompare.getState());
+/** Opening the file in an editor tab: the diff, the version of the branch, or the version of the base, each a short button */
+function OpenButtons({ path, file }: { path: string; file: ChangedFile | undefined }) {
+  const left = useCompare((s) => leftSha(s));
+  const names = sideNames({
+    commit: useCompare((s) => s.commit),
+    commitParent: useCompare((s) => s.commitParent),
+    result: useCompare((s) => s.result),
+    sel: useCompare((s) => s.sel),
+  });
+  const baseTitle = !names.base
+    ? t('compare.openBase')
+    : names.splitPoint && left
+      ? t('compare.openSplitPoint', names.base, shortSha(left))
+      : t('compare.openVersionOf', names.base);
   return (
-    <span className="split-btn">
-      <IconButton icon="go-to-file" title={t('compare.openDiff')} onClick={() => openDiffTab(path)} />
-      <MenuButton icon="chevron-down" title={t('compare.openMenu')} align="right" direction="down" menu>
-        {(close) => (
-          <>
-            <MenuItem label={t('compare.openDiff')} onSelect={() => (close(), openDiffTab(path))} />
-            <MenuItem label={t('compare.openTarget')} disabled={file?.status === 'D'} onSelect={() => (close(), openTargetVersion(path))} />
-            <MenuItem label={t('compare.openBase')} disabled={!hasLeft || !file || file.status === 'A'} onSelect={() => (close(), openBaseVersion(path))} />
-          </>
-        )}
-      </MenuButton>
+    <span className="open-btns" role="group" aria-label={t('compare.openMenu')}>
+      <Button small icon="diff" title={t('compare.openDiff')} onClick={() => openDiffTab(path)}>
+        {t('compare.openDiff.short')}
+      </Button>
+      <Button small icon="go-to-file" title={t('compare.openVersionOf', names.target)} disabled={file?.status === 'D'} onClick={() => openTargetVersion(path)}>
+        <span className="open-btn-name">{names.target || t('compare.openTarget.short')}</span>
+      </Button>
+      <Button small icon="go-to-file" title={baseTitle} disabled={!left || !file || file.status === 'A'} onClick={() => openBaseVersion(path)}>
+        <span className="open-btn-name">{names.base ?? t('compare.openBase.short')}</span>
+      </Button>
     </span>
   );
 }

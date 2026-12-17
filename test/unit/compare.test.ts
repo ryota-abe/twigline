@@ -271,3 +271,26 @@ describe('Compare tab store', () => {
     expect(compare.contextPaths('other.txt')).toEqual(['other.txt']);
   });
 });
+
+describe('names of the two sides', () => {
+  const result = {
+    target: { ref: 'feature/login', sha: 'b'.repeat(40) },
+    base: { ref: 'origin/main', sha: 'c'.repeat(40) },
+    from: 'a'.repeat(40),
+  } as unknown as BranchComparison;
+  const sel = (mode: 'mergeBase' | 'tips') => ({ target: 'feature/login', base: 'origin/main', mode });
+
+  it('uses the branch names, and says when the left side is where the branch split off', () => {
+    expect(compare.sideNames({ commit: null, commitParent: null, result, sel: sel('mergeBase') })).toEqual({ target: 'feature/login', base: 'origin/main', splitPoint: true });
+    expect(compare.sideNames({ commit: null, commitParent: null, result, sel: sel('tips') })).toEqual({ target: 'feature/login', base: 'origin/main', splitPoint: false });
+  });
+
+  it('uses the commit and its parent when one commit is shown', () => {
+    expect(compare.sideNames({ commit: '1234567890', commitParent: 'abcdef0123', result, sel: sel('mergeBase') })).toEqual({ target: '1234567', base: 'abcdef0', splitPoint: false });
+  });
+
+  it('has no base name when there is nothing to compare with', () => {
+    const none = { ...result, target: { ref: 'main', sha: 'd'.repeat(40) }, base: null, from: null } as unknown as BranchComparison;
+    expect(compare.sideNames({ commit: null, commitParent: null, result: none, sel: { target: 'main', base: null, mode: 'mergeBase' } })).toEqual({ target: 'main', base: null, splitPoint: false });
+  });
+});

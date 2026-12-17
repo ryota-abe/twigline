@@ -109,6 +109,16 @@ describe('Header', () => {
     const html = render('history');
     expect(html).toContain(`class="count" title="2 changed file(s)">2</span>`);
   });
+
+  it('shows the branch being compared on the Compare tab', () => {
+    expect(count(render('history'), 'tab-ref')).toBe(0);
+    useStore.setState({ ui: { ...useStore.getState().ui, compareLast: { target: 'feature/login', base: 'main', mode: 'mergeBase' } } });
+    const html = render('history');
+    expect(count(html, 'tab-ref')).toBe(1);
+    expect(html).toContain('class="tab-ref" title="feature/login">feature/login</span>');
+    // It is on the Compare tab, the last of the three
+    expect(at(html, 'tab-ref')).toBeGreaterThan(html.indexOf('codicon-git-compare'));
+  });
 });
 
 describe('menu labels', () => {
