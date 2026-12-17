@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Compare tab: the arrow between the two branches points from the branch to its base (feature → main), the direction its changes go, as in a pull request
+- Compare tab: the menu that opened the diff or either version in a tab was cut off by the header of the diff. It is replaced by three buttons, "Diff", "Branch" and "Base", and the "⋯" menu next to them now shows in full
+- The Compare tab shows the branch being compared after its name
+
 ## 1.6.0
 
 - New "Compare" tab: compares a branch with another without checking either out. It lists the commits only the branch has and the files they change, from where the branch left the other ("From where they branched", the default) or tip to tip, with a side-by-side or unified diff of each file. Clicking a commit narrows the view to its changes. "No base (just view files)" and "All Files" browse every file of a branch or tag, with fuzzy search (`Ctrl+P`). Files open in an editor tab (read-only) by double-click, and the right-click menu opens the diff or either version of one or several files. Open it with `Ctrl+Shift+3`, the tab itself, `Twigline: Show Compare`, or the new right-click items below

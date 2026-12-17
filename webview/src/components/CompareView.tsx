@@ -240,7 +240,7 @@ function CompareBar() {
         <Icon name="git-branch" />
         <span className="ellipsis">{sel.target}</span>
       </button>
-      <Icon name="arrow-left" className="compare-arrow" />
+      <Icon name="arrow-right" className="compare-arrow" />
       <BasePicker />
       {sel.base && (
         <span className="seg" role="radiogroup" aria-label={t('compare.mode')}>
@@ -598,7 +598,7 @@ function RightPane() {
         {ignoreWs && <span className="chip">{t('diff.ignoreWs')}</span>}
         <span className="spacer" />
         {s.paneLoading && <Spinner small />}
-        <OpenMenu path={diff.path} file={file} />
+        <OpenButtons path={diff.path} file={file} />
         <MenuButton icon="ellipsis" title={t('compare.diffMenu')} align="right" direction="down" menu>
           {(close) => (
             <>
@@ -670,21 +670,20 @@ function RightPane() {
   );
 }
 
-/** Opening the file in an editor tab: the icon opens the diff, ▾ chooses the diff or either version */
-function OpenMenu({ path, file }: { path: string; file: ChangedFile | undefined }) {
+/** Opening the file in an editor tab: the diff, the version of the branch, or the version of the base, each a short button */
+function OpenButtons({ path, file }: { path: string; file: ChangedFile | undefined }) {
   const hasLeft = !!leftSha(useCompare.getState());
   return (
-    <span className="split-btn">
-      <IconButton icon="go-to-file" title={t('compare.openDiff')} onClick={() => openDiffTab(path)} />
-      <MenuButton icon="chevron-down" title={t('compare.openMenu')} align="right" direction="down" menu>
-        {(close) => (
-          <>
-            <MenuItem label={t('compare.openDiff')} onSelect={() => (close(), openDiffTab(path))} />
-            <MenuItem label={t('compare.openTarget')} disabled={file?.status === 'D'} onSelect={() => (close(), openTargetVersion(path))} />
-            <MenuItem label={t('compare.openBase')} disabled={!hasLeft || !file || file.status === 'A'} onSelect={() => (close(), openBaseVersion(path))} />
-          </>
-        )}
-      </MenuButton>
+    <span className="open-btns" role="group" aria-label={t('compare.openMenu')}>
+      <Button small icon="diff" title={t('compare.openDiff')} onClick={() => openDiffTab(path)}>
+        {t('compare.openDiff.short')}
+      </Button>
+      <Button small icon="go-to-file" title={t('compare.openTarget')} disabled={file?.status === 'D'} onClick={() => openTargetVersion(path)}>
+        {t('compare.openTarget.short')}
+      </Button>
+      <Button small icon="go-to-file" title={t('compare.openBase')} disabled={!hasLeft || !file || file.status === 'A'} onClick={() => openBaseVersion(path)}>
+        {t('compare.openBase.short')}
+      </Button>
     </span>
   );
 }

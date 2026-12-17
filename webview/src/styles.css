@@ -403,6 +403,15 @@ body.resizing-column * {
   color: var(--vscode-panelTitle-activeForeground, var(--twigline-fg));
   border-bottom-color: var(--vscode-panelTitle-activeBorder, var(--twigline-focus));
 }
+/* Branch being compared, after the label of the Compare tab */
+.header .tab .tab-ref {
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: normal;
+  opacity: 0.85;
+}
 .header .tab .count {
   background: var(--twigline-badge-bg);
   color: var(--twigline-badge-fg);
@@ -2527,12 +2536,25 @@ body.vscode-high-contrast .side-item.on {
   padding: 0 8px;
   font-size: 11px;
 }
-.split-btn {
+/* The header of the Compare diff lets its "⋯" menu hang below it (.diff-head clips by default). The path still ends in "…" */
+.compare-diff .diff-head {
+  position: relative;
+  z-index: 3;
+  overflow: visible;
+}
+.compare-diff .diff-head .path {
+  min-width: 40px;
+}
+.open-btns {
   display: inline-flex;
   align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
 }
-.split-btn .menu-btn {
-  width: 16px;
+.open-btns .btn.small {
+  padding: 1px 6px;
+  font-size: 11px;
+  gap: 4px;
 }
 .dl.view {
   grid-template-columns: 52px 1fr;
