@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- The bar on top of the selected tab uses the button color, as the Commit button does. In some themes the color it used before (the underline of the active panel title) matched the background, which hid it
+
 ## 1.7.0
 
 - The tabs at the top are larger, and the selected one opens into the page below it like a folder tab, so they read as switching the whole panel. The Compare bar under them sits on the content color instead of looking like a second row of tabs

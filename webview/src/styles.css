@@ -3020,7 +3020,9 @@ body.vscode-high-contrast .side-item.on {
 .header .tab.on {
   background: var(--twigline-bg);
   border-color: var(--twigline-border);
-  border-top-color: var(--vscode-panelTitle-activeBorder, var(--twigline-focus));
+  /* The button color, as on the Commit button: some themes give panelTitle.activeBorder the color of the editor background,
+     which would hide the bar */
+  border-top-color: var(--twigline-btn-bg);
   border-bottom-color: transparent;
 }
 .header .tab:not(.on):hover {
