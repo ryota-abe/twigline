@@ -146,7 +146,8 @@ export function WorkingFiles({ compact }: { compact?: boolean }) {
     <div className="fs-groups">
       {conflicted}
       <Group
-        title={t('fs.unstaged', String(status.unstaged.length))}
+        title={t('fs.staged', String(status.staged.length))}
+        className="staged"
         actions={
           <>
             {!compact && (
@@ -154,9 +155,29 @@ export function WorkingFiles({ compact }: { compact?: boolean }) {
                 <FileViewToggle />
                 <LayoutToggle />
                 <span className="gh-sep" />
-                <DiscardButton disabled={status.unstaged.length === 0} />
               </>
             )}
+            <IconButton icon="remove" title={t('fs.unstageAll')} disabled={status.staged.length === 0} onClick={() => void stageAll('unstage')} />
+          </>
+        }
+      >
+        <FileList
+          files={status.staged}
+          selectedPaths={selectedIn('staged')}
+          onSelect={onSelect('staged')}
+          onOpen={open('staged')}
+          contextFor={ctx('file.staged')}
+          onSpace={(sel) => void stagePaths(sel.map((f) => f.path), 'unstage')}
+          rowAction={{ icon: 'remove', title: t('fs.unstageFile'), run: (f) => void stagePaths([f.path], 'unstage') }}
+          drag={{ group: 'staged', onDrop: (paths) => void stagePaths(paths, 'stage') }}
+          emptyText={compact ? undefined : t('fs.nothingStaged')}
+        />
+      </Group>
+      <Group
+        title={t('fs.unstaged', String(status.unstaged.length))}
+        actions={
+          <>
+            {!compact && <DiscardButton disabled={status.unstaged.length === 0} />}
             <Button small icon="add" className="stage-all" disabled={status.unstaged.length === 0} onClick={() => void stageAll('stage')}>
               {t('fs.stageAll')}
             </Button>
@@ -173,27 +194,6 @@ export function WorkingFiles({ compact }: { compact?: boolean }) {
           rowAction={{ icon: 'add', title: t('fs.stageFile'), run: (f) => void stagePaths([f.path], 'stage') }}
           drag={{ group: 'unstaged', onDrop: (paths) => void stagePaths(paths, 'unstage') }}
           emptyText={compact ? undefined : t('fs.nothingUnstaged')}
-        />
-      </Group>
-      <Group
-        title={t('fs.staged', String(status.staged.length))}
-        className="staged"
-        actions={
-          <>
-            <IconButton icon="remove" title={t('fs.unstageAll')} disabled={status.staged.length === 0} onClick={() => void stageAll('unstage')} />
-          </>
-        }
-      >
-        <FileList
-          files={status.staged}
-          selectedPaths={selectedIn('staged')}
-          onSelect={onSelect('staged')}
-          onOpen={open('staged')}
-          contextFor={ctx('file.staged')}
-          onSpace={(sel) => void stagePaths(sel.map((f) => f.path), 'unstage')}
-          rowAction={{ icon: 'remove', title: t('fs.unstageFile'), run: (f) => void stagePaths([f.path], 'unstage') }}
-          drag={{ group: 'staged', onDrop: (paths) => void stagePaths(paths, 'stage') }}
-          emptyText={compact ? undefined : t('fs.nothingStaged')}
         />
       </Group>
     </div>

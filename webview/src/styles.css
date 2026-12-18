@@ -2987,3 +2987,51 @@ body.vscode-high-contrast .side-item.on {
 .picker-row > .codicon {
   color: var(--twigline-muted);
 }
+
+/* Header tabs are the top level of the panel: they switch everything below them.
+   They are the largest labels on screen, and the selected tab is an open folder tab: it takes the color of the content,
+   has a bar in the accent color on top and no line at the bottom, so the page below reads as what it opened.
+   Headings inside a tab (the compare bar, section headings) stay on the content and below this size */
+.header {
+  min-height: 40px;
+  padding-top: 4px;
+  align-items: flex-end;
+}
+.header .tabs {
+  min-height: 36px;
+  gap: 2px;
+  padding-right: 10px;
+  margin-right: 6px;
+  margin-bottom: -1px;
+  border-right: none;
+}
+.header .tab {
+  gap: 8px;
+  padding: 0 18px;
+  font-size: 14px;
+  border: 1px solid transparent;
+  border-bottom: none;
+  border-top: 3px solid transparent;
+  border-radius: 6px 6px 0 0;
+}
+.header .tab .codicon {
+  font-size: 18px;
+}
+.header .tab.on {
+  background: var(--twigline-bg);
+  border-color: var(--twigline-border);
+  border-top-color: var(--vscode-panelTitle-activeBorder, var(--twigline-focus));
+  border-bottom-color: transparent;
+}
+.header .tab:not(.on):hover {
+  border-radius: 6px 6px 0 0;
+}
+.header-filter,
+.header-right {
+  align-self: center;
+}
+/* The compare bar is part of the tab's content, not a second header */
+.compare-bar {
+  min-height: 36px;
+  background: var(--twigline-bg);
+}
