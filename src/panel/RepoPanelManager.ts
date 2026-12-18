@@ -13,7 +13,7 @@ import { pollWorktree } from './worktreePolling';
 
 export const VIEW_TYPE = 'twigline.repository';
 
-const t = vscode.l10n.t;
+import { t, uiLanguage } from '../host/l10n';
 
 interface PanelEntry {
   panel: vscode.WebviewPanel;
@@ -169,7 +169,7 @@ export class RepoPanelManager implements vscode.Disposable {
     this.repos.touchOther(model.root);
     this.updatePolling(entry);
     this.scheduleAutoFetch(entry);
-    const lang = vscode.env.language.toLowerCase().startsWith('ja') ? 'ja' : 'en';
+    const lang = uiLanguage();
     panel.webview.html = renderHtml(panel.webview, this.context.extensionUri, { repo: model.id, root: model.root, lang });
   }
 
@@ -192,7 +192,7 @@ export class RepoPanelManager implements vscode.Disposable {
   }
 
   private async initData(entry: PanelEntry): Promise<InitData & { uiState: Record<string, unknown> }> {
-    const lang = vscode.env.language.toLowerCase().startsWith('ja') ? 'ja' : 'en';
+    const lang = uiLanguage();
     const view = entry.initialView;
     const initialPath = entry.initialPath;
     entry.initialView = undefined;

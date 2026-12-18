@@ -509,6 +509,8 @@ export interface TwiglineConfig {
   /** Show the pull requests linked to branches (twigline.pullRequests.enabled) */
   pullRequests: boolean;
   customActions: { name: string }[];
+  /** Language of Twigline's text: twigline.language, or VS Code's display language when it is "auto" */
+  language: 'ja' | 'en';
 }
 
 // ---------------------------------------------------------------------------

@@ -1,5 +1,6 @@
 import * as vscode from 'vscode';
 import type { RepoEntry, RepositoryManager } from '../repo/RepositoryManager';
+import { t } from '../host/l10n';
 
 /** Status bar item "main ↑1 ↓2". Clicking it opens Twigline. Uses the state of vscode.git and does not call git. */
 export class StatusBar implements vscode.Disposable {
@@ -11,6 +12,9 @@ export class StatusBar implements vscode.Disposable {
     this.subs.push(
       repos.onDidChange(() => this.update()),
       vscode.window.onDidChangeActiveTextEditor(() => this.update()),
+      vscode.workspace.onDidChangeConfiguration((e) => {
+        if (e.affectsConfiguration('twigline.language')) this.update();
+      }),
     );
     this.update();
   }
@@ -37,7 +41,7 @@ export class StatusBar implements vscode.Disposable {
     if (head.ahead) text += ` ↑${head.ahead}`;
     if (head.behind) text += ` ↓${head.behind}`;
     this.item.text = text;
-    this.item.tooltip = vscode.l10n.t('Open {0} in Twigline', entry.name);
+    this.item.tooltip = t('Open {0} in Twigline', entry.name);
     this.item.command = { command: 'twigline.open', title: 'Twigline', arguments: [vscode.Uri.file(entry.root)] };
     this.item.show();
   }

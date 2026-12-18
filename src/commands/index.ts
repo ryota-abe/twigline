@@ -9,7 +9,7 @@ import { toRepoId } from '../repo/repoId';
 import type { RepoEntry, RepositoryManager } from '../repo/RepositoryManager';
 import { MENU_COMMANDS, PANEL_COMMANDS } from './menuCommands';
 
-const t = vscode.l10n.t;
+import { t } from '../host/l10n';
 
 interface Deps {
   repos: RepositoryManager;

@@ -19,7 +19,7 @@ import type { SyntaxRegistry, ThemeKind } from '../syntax/SyntaxRegistry';
 import type { HostEnv, SyntaxProvider } from './HostEnv';
 import { revUri } from './RevisionContentProvider';
 
-const t = vscode.l10n.t;
+import { t } from './l10n';
 
 /** VS Code implementation of HostEnv */
 export class VscodeEnv implements HostEnv {
