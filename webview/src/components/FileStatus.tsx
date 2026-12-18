@@ -115,6 +115,7 @@ export function WorkingFiles({ compact }: { compact?: boolean }) {
             <>
               <FileViewToggle />
               <LayoutToggle />
+              <span className="gh-sep" />
               <DiscardButton disabled={status.unstaged.length === 0} />
             </>
           }
@@ -146,17 +147,17 @@ export function WorkingFiles({ compact }: { compact?: boolean }) {
       {conflicted}
       <Group
         title={t('fs.staged', String(status.staged.length))}
+        className="staged"
         actions={
           <>
             {!compact && (
               <>
                 <FileViewToggle />
                 <LayoutToggle />
+                <span className="gh-sep" />
               </>
             )}
-            <Button small disabled={status.staged.length === 0} onClick={() => void stageAll('unstage')}>
-              {t('fs.unstageAll')}
-            </Button>
+            <IconButton icon="remove" title={t('fs.unstageAll')} disabled={status.staged.length === 0} onClick={() => void stageAll('unstage')} />
           </>
         }
       >
@@ -177,7 +178,7 @@ export function WorkingFiles({ compact }: { compact?: boolean }) {
         actions={
           <>
             {!compact && <DiscardButton disabled={status.unstaged.length === 0} />}
-            <Button small disabled={status.unstaged.length === 0} onClick={() => void stageAll('stage')}>
+            <Button small icon="add" className="stage-all" disabled={status.unstaged.length === 0} onClick={() => void stageAll('stage')}>
               {t('fs.stageAll')}
             </Button>
           </>
@@ -229,9 +230,7 @@ function ConflictBar({ paths }: { paths: string[] }) {
 /** Discard unstaged changes. Discard works only on unstaged files, so it sits in the heading of that list */
 function DiscardButton({ disabled }: { disabled: boolean }) {
   return (
-    <Button small disabled={disabled} onClick={() => openDialog('discard')} title={t('fs.discardTitle')}>
-      {t('fs.discard')}
-    </Button>
+    <IconButton icon="discard" className="discard-btn" disabled={disabled} onClick={() => openDialog('discard')} title={t('fs.discardTitle')} />
   );
 }
 
@@ -311,74 +310,78 @@ export function CommitBox() {
           />
         </div>
       </div>
-      {/* The character count and author are placed in the action row, not over the input (so they do not overlap text that reaches the bottom edge) */}
+      {/* The character count and author are placed in the action row, not over the input (so they do not overlap text that reaches the bottom edge).
+          Left: stash (a different action from commit, so it is kept away from it) and facts about the message. Right: commit and the options that change it */}
       <div className="cm-opts">
-        {expanded && (
-          <span className={cx('cm-count', subjectLen > 50 && 'warn')} title={t('commit.subjectGuide')}>
-            {subjectLen}/50
-            {secondLineWarn && <span className="warn"> ・ {t('commit.secondLine')}</span>}
-          </span>
-        )}
-        {expanded && (
-          <Checkbox
-            checked={pushAfter}
-            onChange={setPushAfter}
-            label={pushTarget ? t('commit.pushTo', pushTarget) : t('commit.pushAfter')}
-            disabled={!canPush}
-          />
-        )}
-        <Checkbox checked={amend} onChange={(v) => void setAmend(v)} label={t('commit.amend')} disabled={!!snapshot?.head.unborn} />
-        <span className="spacer" />
-        {expanded && info && (
-          <span className={cx('cm-author', !author && 'warn')} title={authorTitle}>
-            <Icon name={author ? 'account' : 'warning'} />
-            <span className="name">{author ?? t('commit.noAuthor')}</span>
-          </span>
-        )}
-        <MenuButton icon="ellipsis" title={t('commit.more')} dot={signoff || noVerify} align="right">
-          {(close) => (
-            <>
-              <Checkbox checked={signoff} onChange={(v) => setStore({ signoff: v })} label={t('commit.signoff')} />
-              <Checkbox checked={noVerify} onChange={(v) => setStore({ noVerify: v })} label={t('commit.noVerify')} />
-              {!!info?.recentMessages.length && (
-                <>
-                  <div className="popup-sep" />
-                  <div className="popup-heading">{t('commit.history')}</div>
-                  {info.recentMessages.map((m, i) => (
-                    <div
-                      key={i}
-                      className="popup-item"
-                      title={m}
-                      onClick={() => {
-                        setStore({ commitMsg: m });
-                        close();
-                      }}
-                    >
-                      {m.split('\n')[0]}
-                    </div>
-                  ))}
-                </>
-              )}
-            </>
-          )}
-        </MenuButton>
-        {/* Stash works on both staged and unstaged files, so it sits next to commit in the commit box at the bottom of the whole tab */}
         <Button
+          className="ghost"
+          icon="archive"
           disabled={busy || (status?.staged.length ?? 0) + (status?.unstaged.length ?? 0) === 0}
           onClick={() => openDialog('stash')}
           title={t('fs.stashTitle')}
         >
           {t('fs.stash')}
         </Button>
-        {sequence?.kind === 'merge' && (
-          <Button small onClick={() => void runOp({ kind: 'sequence/control', action: 'continue', message: msg.trim() || undefined })}>
-            {t('banner.commitMerge')}
-          </Button>
+        {expanded && (
+          <span className={cx('cm-count', subjectLen > 50 && 'warn')} title={t('commit.subjectGuide')}>
+            {subjectLen}/50
+            {secondLineWarn && <span className="warn"> ・ {t('commit.secondLine')}</span>}
+          </span>
         )}
-        {/* When it cannot be pressed, the title shows the reason; when it can, the key */}
-        <Button primary disabled={!canCommit} onClick={() => void commit()} title={blocked ?? 'Ctrl+Enter'}>
-          {label}
-        </Button>
+        {expanded && info && (
+          <span className={cx('cm-author', !author && 'warn')} title={authorTitle}>
+            <Icon name={author ? 'account' : 'warning'} />
+            <span className="name">{author ?? t('commit.noAuthor')}</span>
+          </span>
+        )}
+        <span className="spacer" />
+        <span className="cm-commit-group">
+          <Checkbox checked={amend} onChange={(v) => void setAmend(v)} label={t('commit.amend')} disabled={!!snapshot?.head.unborn} />
+          {expanded && (
+            <Checkbox
+              checked={pushAfter}
+              onChange={setPushAfter}
+              label={pushTarget ? t('commit.pushTo', pushTarget) : t('commit.pushAfter')}
+              disabled={!canPush}
+            />
+          )}
+          <MenuButton icon="ellipsis" title={t('commit.more')} dot={signoff || noVerify} align="right">
+            {(close) => (
+              <>
+                <Checkbox checked={signoff} onChange={(v) => setStore({ signoff: v })} label={t('commit.signoff')} />
+                <Checkbox checked={noVerify} onChange={(v) => setStore({ noVerify: v })} label={t('commit.noVerify')} />
+                {!!info?.recentMessages.length && (
+                  <>
+                    <div className="popup-sep" />
+                    <div className="popup-heading">{t('commit.history')}</div>
+                    {info.recentMessages.map((m, i) => (
+                      <div
+                        key={i}
+                        className="popup-item"
+                        title={m}
+                        onClick={() => {
+                          setStore({ commitMsg: m });
+                          close();
+                        }}
+                      >
+                        {m.split('\n')[0]}
+                      </div>
+                    ))}
+                  </>
+                )}
+              </>
+            )}
+          </MenuButton>
+          {sequence?.kind === 'merge' && (
+            <Button small onClick={() => void runOp({ kind: 'sequence/control', action: 'continue', message: msg.trim() || undefined })}>
+              {t('banner.commitMerge')}
+            </Button>
+          )}
+          {/* When it cannot be pressed, the title shows the reason; when it can, the key */}
+          <Button primary className="commit-btn" disabled={!canCommit} onClick={() => void commit()} title={blocked ?? 'Ctrl+Enter'}>
+            {label}
+          </Button>
+        </span>
       </div>
     </div>
   );

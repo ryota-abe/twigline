@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- The tabs at the top are larger, and the selected one opens into the page below it like a folder tab, so they read as switching the whole panel. The Compare bar under them sits on the content color instead of looking like a second row of tabs
+- The main action of each screen stands out by size and placement, without more text. "Commit" is a larger filled button at the bottom right with "Amend" and "Push after commit" beside it, and "Stash" moves to the left of that row in a quieter style. "Stage All" and staging a hunk are outlined buttons; discarding, "Unstage All" and the list / layout switches are icons. Discard turns red when pointed at
+- The heading of the staged files has a line in the accent color, showing which files the commit takes
+- Section headings (file groups, commit details, the Compare tab's commit list and files) share one height and look; lists sit on the sidebar color and contents on the editor color
+- Diff headers show the file name larger with its folder dimmed; the diff settings next to it are quieter
+- History: the subject of the selected commit is larger. Tab row: the current branch name is bold and ↓ ↑ are tinted when there is something to pull or push
+- Compare tab: the branch being compared is a large filled chip and its base an outlined one. The target picker has a larger title and search box, aligned columns, taller rows and a gap where the kind of ref changes; "Browse Files" is a quieter button
+
 ## 1.6.1
 
 - Compare tab: the arrow between the two branches points from the branch to its base (feature → main), the direction its changes go, as in a pull request
