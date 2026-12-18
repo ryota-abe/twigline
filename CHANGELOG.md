@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.7.0
 
 - The tabs at the top are larger, and the selected one opens into the page below it like a folder tab, so they read as switching the whole panel. The Compare bar under them sits on the content color instead of looking like a second row of tabs
 - The main action of each screen stands out by size and placement, without more text. "Commit" is a larger filled button at the bottom right with "Amend" and "Push after commit" beside it, and "Stash" moves to the left of that row in a quieter style. "Stage All" and staging a hunk are outlined buttons; discarding, "Unstage All" and the list / layout switches are icons. Discard turns red when pointed at
