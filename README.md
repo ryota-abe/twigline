@@ -25,7 +25,7 @@ Twigline may suit you if:
 - **See the result before it runs.** Push, pull, merge, rebase, reset and branch deletion open a dialog that says what will happen: ahead / behind against the remote branch, predicted conflicts, whether a force push is needed, pushed commits a rebase would rewrite, and commits no branch, tag or remote branch would still have. Merged local and remote branches can be checked with one button and deleted together. Force stays off until you check it. Every action with options also previews the git command it will run.
 - **All your repositories at a glance.** The Activity Bar lists each repository's branch, number of changed files, and any operation that has stopped or has conflicts, with fetch / pull / push per row. Repositories outside the workspace can be opened too.
 - **Part of VS Code.** Right-click opens VS Code's own context menu; colors follow the current color theme; diffs are syntax-highlighted with the grammars installed in VS Code; lists and diffs work from the keyboard.
-- **English and Japanese.** The UI in both languages; Japanese file names and Shift_JIS / EUC-JP files in diffs.
+- **English and Japanese.** The UI in both languages, following VS Code's display language or chosen with `twigline.language`; Japanese file names and Shift_JIS / EUC-JP files in diffs.
 - **Free and open source** (MIT), with no account and no telemetry. Besides what git itself does, Twigline connects only to GitHub, GitLab and Bitbucket to read pull requests, and that can be turned off.
 
 Not included: blame annotations in the editor, pull requests on Azure DevOps or Bitbucket Data Center (only "Create Pull Request" opens their pages), and reviewing pull requests inside VS Code.

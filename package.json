@@ -1501,6 +1501,22 @@
     "configuration": {
       "title": "Twigline",
       "properties": {
+        "twigline.language": {
+          "type": "string",
+          "default": "auto",
+          "scope": "application",
+          "markdownDescription": "%config.language%",
+          "enum": [
+            "auto",
+            "ja",
+            "en"
+          ],
+          "enumDescriptions": [
+            "%config.language.auto%",
+            "%config.language.ja%",
+            "%config.language.en%"
+          ]
+        },
         "twigline.gitPath": {
           "type": "string",
           "default": "",

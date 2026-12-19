@@ -16,7 +16,7 @@ import type {
   ViewKind,
 } from '../../../shared/protocol';
 import { createLaneState, layoutRows, type GraphRow } from '../graph/layout';
-import { mark, opTitle, setLang, t, tRich, type Rich } from '../i18n';
+import { getLang, mark, opTitle, setLang, t, tRich, type Rich } from '../i18n';
 import { RpcError, isCancelled, type RpcClient } from '../rpc/RpcClient';
 import { effectiveCommitMessage } from '../util/commitMessage';
 import { UNCOMMITTED, shortSha } from '../util/format';
@@ -951,6 +951,8 @@ function onHostEvent(e: HostEvent): void {
       updateProgress();
       return;
     case 'config/changed': {
+      // twigline.language changed: switch before the store change re-renders the screen (App draws it again in the new language)
+      if (e.config.language && e.config.language !== getLang()) setLang(e.config.language);
       const orderChanged = e.config.historyOrder !== get().config?.historyOrder;
       const prChanged = e.config.pullRequests !== get().config?.pullRequests;
       set({ config: e.config });

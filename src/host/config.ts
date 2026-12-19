@@ -2,6 +2,7 @@ import * as vscode from 'vscode';
 import type { IssueLinkSettings, IssueLinksState, SettingsTarget, TwiglineConfig } from '../../shared/protocol';
 import { issueTrackerSettings } from '../util/messageLinks';
 import type { TerminalProfile } from '../util/terminalProfile';
+import { t, uiLanguage } from './l10n';
 
 export const DEFAULT_GRAPH_COLORS = ['#2f6bd8', '#c0397f', '#c98410', '#2c9a58', '#7a4fd0', '#d0503a', '#1a93a8', '#8a8f1f'];
 
@@ -41,6 +42,7 @@ export function readConfig(): TwiglineConfig {
     rememberPushAfter: c.get<boolean>('commit.rememberPushAfter', true),
     pullRequests: c.get<boolean>('pullRequests.enabled', true),
     customActions: readCustomActions().map((a) => ({ name: a.name })),
+    language: uiLanguage(),
   };
 }
 
@@ -69,11 +71,11 @@ export async function saveIssueLinks(root: string, settings: IssueLinkSettings, 
   // still has the settings of an earlier Twigline, e.g. after updating Twigline (or rebuilding it) without reloading the window:
   // the new code runs, but the settings it added are known only after a reload. Every registered setting has a default
   if (['issueLinks.builtIn', 'issueLinks.trackers'].some((k) => c.inspect(k)?.defaultValue === undefined)) {
-    throw new Error(vscode.l10n.t('This window does not know the settings of this version of Twigline yet. Run "Developer: Reload Window" and save again.'));
+    throw new Error(t('This window does not know the settings of this version of Twigline yet. Run "Developer: Reload Window" and save again.'));
   }
-  const t = target === 'workspace' ? vscode.ConfigurationTarget.WorkspaceFolder : vscode.ConfigurationTarget.Global;
-  await c.update('issueLinks.builtIn', settings.builtIn, t);
-  await c.update('issueLinks.trackers', settings.trackers, t);
+  const scope = target === 'workspace' ? vscode.ConfigurationTarget.WorkspaceFolder : vscode.ConfigurationTarget.Global;
+  await c.update('issueLinks.builtIn', settings.builtIn, scope);
+  await c.update('issueLinks.trackers', settings.trackers, scope);
 }
 
 export function readCustomActions(): CustomAction[] {

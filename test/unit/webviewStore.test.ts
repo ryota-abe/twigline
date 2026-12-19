@@ -41,6 +41,7 @@ const config: TwiglineConfig = {
   rememberPushAfter: true,
   pullRequests: true,
   customActions: [],
+  language: 'ja',
 };
 
 const snapshot: RepoSnapshot = {
@@ -185,6 +186,17 @@ describe('webview store', () => {
     const ok = await actions.runOp({ kind: 'merge', ref: 'x', noFastForward: false, squash: false, commit: true });
     expect(ok).toBe(false);
     expect(useStore.getState().view).toBe('fileStatus');
+  });
+});
+
+describe('language', () => {
+  it('switches the language when twigline.language changes, without reloading the panel', async () => {
+    expect(getLang()).toBe('ja');
+    host.emit({ type: 'config/changed', config: { ...config, language: 'en' } });
+    await vi.waitFor(() => expect(useStore.getState().config?.language).toBe('en'));
+    expect(getLang()).toBe('en');
+    host.emit({ type: 'config/changed', config: { ...config, language: 'ja' } });
+    await vi.waitFor(() => expect(getLang()).toBe('ja'));
   });
 });
 

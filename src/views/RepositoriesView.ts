@@ -12,7 +12,7 @@ import type { RepoEntry, RepositoryManager } from '../repo/RepositoryManager';
 // Repositories outside the workspace that the user opened in Twigline are listed under "Other Repositories" at the end;
 // their state is shown while their panel is open (see RepositoryManager.statusOf).
 
-const t = vscode.l10n.t;
+import { t } from '../host/l10n';
 
 /** Rows carry a resourceUri of this scheme so the badges and colors of RepositoriesView apply only here (a file: URI would decorate the Explorer too) */
 const DECORATION_SCHEME = 'twigline-repo';
@@ -40,6 +40,10 @@ export class RepositoriesView implements vscode.TreeDataProvider<Node>, vscode.F
         this.decorationEmitter.fire(undefined);
       }),
       vscode.window.registerFileDecorationProvider(this),
+      // The rows' text follows twigline.language
+      vscode.workspace.onDidChangeConfiguration((e) => {
+        if (e.affectsConfiguration('twigline.language')) this.emitter.fire();
+      }),
     ];
   }
 

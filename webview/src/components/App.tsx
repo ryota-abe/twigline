@@ -19,6 +19,8 @@ export function App() {
   const view = useStore((s) => s.view);
   const ready = useStore((s) => s.booted && !!s.snapshot && !!s.init);
   const dev = useStore((s) => !!s.boot.dev);
+  // When twigline.language changes, draw everything again from the start so no text stays in the old language
+  const lang = useStore((s) => s.config?.language);
 
   useEffect(() => {
     // Keys inside the panel (so the same actions work in the development browser, where VS Code keybindings do not reach)
@@ -50,7 +52,7 @@ export function App() {
   }
 
   return (
-    <div className="app">
+    <div className="app" key={lang}>
       <Header />
       <SequenceBanner />
       <main className="app-main">{view === 'fileStatus' ? <FileStatus /> : view === 'compare' ? <CompareView /> : <History />}</main>

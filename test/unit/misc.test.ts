@@ -13,6 +13,7 @@ import { MENU_COMMANDS, PALETTE_COMMANDS, PANEL_COMMANDS, VIEW_COMMANDS } from '
 import { chooseEncoding, guessJapanese, isValidUtf8 } from '../../src/git/encoding';
 import { classifyGitError, extractOverwrittenFiles } from '../../src/git/errors';
 import { GitRunner, formatCommand, maskCredentials, parseProgress } from '../../src/git/GitRunner';
+import { resolveUiLanguage, translate } from '../../src/util/uiLanguage';
 import { classifyGitPath } from '../../src/repo/RepoWatcher';
 import { buildTodo, stripComments } from '../../src/services/RebaseService';
 import { branchUrl, parseRemoteUrl, pullRequestUrl } from '../../src/util/hosting';
@@ -207,16 +208,34 @@ describe('manifest', () => {
     expect(Object.keys(nlsJa).sort()).toEqual(Object.keys(nls).sort());
   });
 
-  it('translates every vscode.l10n.t string of the host into Japanese', () => {
+  it('translates the host with twigline.language, not vscode.l10n (which follows only VS Code)', () => {
+    const files = readdirRecursive(path.join(root, 'src')).filter((f) => f.endsWith('.ts'));
+    for (const f of files) {
+      const code = readFileSync(f, 'utf8').replace(/^\s*(\/\/|\*|\/\*).*$/gm, '');
+      expect(code, f).not.toMatch(/vscode\.l10n\.t\b/);
+    }
+    expect(resolveUiLanguage('auto', 'ja')).toBe('ja');
+    expect(resolveUiLanguage('auto', 'en-us')).toBe('en');
+    expect(resolveUiLanguage('auto', 'zh-cn')).toBe('en');
+    expect(resolveUiLanguage(undefined, 'ja')).toBe('ja');
+    expect(resolveUiLanguage('en', 'ja')).toBe('en');
+    expect(resolveUiLanguage('ja', 'en')).toBe('ja');
+    const bundle = { 'Open {0} in Twigline': '{0} を Twigline で開く' };
+    expect(translate('ja', bundle, 'Open {0} in Twigline', ['repo'])).toBe('repo を Twigline で開く');
+    expect(translate('en', bundle, 'Open {0} in Twigline', ['repo'])).toBe('Open repo in Twigline');
+    expect(translate('ja', bundle, 'Not in the bundle {0} {1}', [3])).toBe('Not in the bundle 3 {1}');
+  });
+
+  it('translates every t string of the host into Japanese', () => {
     const bundle = JSON.parse(readFileSync(path.join(root, 'l10n', 'bundle.l10n.ja.json'), 'utf8')) as Record<string, string>;
     const files = readdirRecursive(path.join(root, 'src')).filter((f) => f.endsWith('.ts'));
     const used = new Set<string>();
     for (const f of files) {
       const text = readFileSync(f, 'utf8');
-      if (!/vscode\.l10n\.t|const t = vscode\.l10n\.t/.test(text)) continue;
+      if (!/import \{ t(?:, uiLanguage)? \} from '(?:\.\.\/host\/|\.\/)l10n'/.test(text)) continue;
       for (const m of text.matchAll(/\bt\(\s*'((?:[^'\\]|\\.)+)'/g)) used.add(m[1]);
     }
-    expect(used.size).toBeGreaterThan(10);
+    expect(used.size).toBeGreaterThan(90);
     for (const s of used) expect(bundle, s).toHaveProperty([s]);
   });
 

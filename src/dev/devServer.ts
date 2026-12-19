@@ -54,6 +54,7 @@ const config: TwiglineConfig = {
   rememberPushAfter: true,
   pullRequests: true,
   customActions: [],
+  language: 'ja',
 };
 
 const clients = new Set<http.ServerResponse>();
@@ -217,13 +218,13 @@ async function main(): Promise<void> {
     };
   }
   model.startWatching(true);
-  let currentLang = 'ja';
+  let currentLang: 'ja' | 'en' = 'ja';
   const router = new RpcRouter(model, broadcast, {
     init: async () => ({
       repo: model.id,
       root: model.root,
       name: model.name,
-      language: currentLang as 'ja' | 'en',
+      language: currentLang,
       platform: process.platform,
       config,
       uiState: uiState.get(model.id) ?? {},
@@ -273,6 +274,7 @@ async function main(): Promise<void> {
     }
     if (url.pathname === '/' || url.pathname === '/index.html') {
       currentLang = url.searchParams.get('lang') === 'en' ? 'en' : 'ja';
+      config.language = currentLang;
       const theme = url.searchParams.get('theme') === 'light' ? 'light' : 'dark';
       if (theme !== currentTheme) {
         currentTheme = theme;
