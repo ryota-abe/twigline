@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.8.0
 
 - New setting `twigline.language` chooses the language of Twigline (`ja` or `en`) apart from VS Code's display language. The default, `auto`, follows VS Code as before. The panel, the Repositories view, the status bar and messages switch as soon as the setting changes. Command names, menus (including the right-click menus of the panel) and the descriptions of settings come from VS Code and stay in its display language
 - The bar on top of the selected tab uses the button color, as the Commit button does. In some themes the color it used before (the underline of the active panel title) matched the background, which hid it
