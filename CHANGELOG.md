@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.8.1
 
 - Compare tab: the list of branches to compare with shows first the ones that split off nearest the branch being compared (fewest commits of that branch since they split, then fewest commits of their own). Branches still come before remote branches and tags when they are as near. While you type in its search box, the best matches still come first
 
