@@ -294,3 +294,32 @@ describe('names of the two sides', () => {
     expect(compare.sideNames({ commit: null, commitParent: null, result: none, sel: { target: 'main', base: null, mode: 'mergeBase' } })).toEqual({ target: 'main', base: null, splitPoint: false });
   });
 });
+
+describe('order of the branches to compare with', () => {
+  const refs = [ref('head', 'main', 1), ref('head', 'part1', 2), ref('head', 'old', 3), ref('remote', 'origin/main', 1), ref('remote', 'origin/feat', 4), ref('tag', 'v1', 5)];
+  const names = (counts: Parameters<typeof compare.nearestFirst>[1]) => compare.nearestFirst(refs, counts).map((r) => r.name);
+
+  it('puts the ones that split off nearest the tip of the branch first, then those with fewer commits of their own', () => {
+    const counts = {
+      'refs/heads/main': { ahead: 0, behind: 3 },
+      'refs/heads/part1': { ahead: 0, behind: 1 },
+      'refs/heads/old': { ahead: 4, behind: 6 },
+      'refs/remotes/origin/main': { ahead: 2, behind: 3 },
+      'refs/remotes/origin/feat': { ahead: 0, behind: 0 },
+      'refs/tags/v1': { ahead: 0, behind: 6 },
+    };
+    expect(names(counts)).toEqual(['origin/feat', 'part1', 'main', 'origin/main', 'v1', 'old']);
+  });
+
+  it('keeps branches before remote branches before tags when they are as near', () => {
+    const same = { ahead: 1, behind: 2 };
+    const counts = Object.fromEntries(refs.map((r) => [r.fullName, same]));
+    expect(names(counts)).toEqual(refs.map((r) => r.name));
+  });
+
+  it('puts refs that could not be counted last, and keeps the order while there are no counts', () => {
+    expect(names({ 'refs/tags/v1': { ahead: 0, behind: 1 } })).toEqual(['v1', 'main', 'part1', 'old', 'origin/main', 'origin/feat']);
+    expect(names(undefined)).toEqual(refs.map((r) => r.name));
+    expect(names(null)).toEqual(refs.map((r) => r.name));
+  });
+});

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Compare tab: the list of branches to compare with shows first the ones that split off nearest the branch being compared (fewest commits of that branch since they split, then fewest commits of their own). Branches still come before remote branches and tags when they are as near. While you type in its search box, the best matches still come first
+
 ## 1.8.0
 
 - New setting `twigline.language` chooses the language of Twigline (`ja` or `en`) apart from VS Code's display language. The default, `auto`, follows VS Code as before. The panel, the Repositories view, the status bar and messages switch as soon as the setting changes. Command names, menus (including the right-click menus of the panel) and the descriptions of settings come from VS Code and stay in its display language

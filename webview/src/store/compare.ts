@@ -130,6 +130,25 @@ export function defaultBase(target: string): string | null {
   return def.name;
 }
 
+/**
+ * The refs to compare with, those that split off nearest the tip of the target first. counts: ahead / behind of each ref
+ * against the target, by full ref name (behind: commits of the target since they split; ahead: commits only the ref has).
+ * Fewest behind first, then fewest ahead; a tie keeps the order the refs came in (branches, remote branches, tags).
+ * Refs that could not be counted go after the others; without counts (still loading, or failed) the order is kept
+ */
+export function nearestFirst(refs: readonly RefInfo[], counts: Record<string, { ahead: number; behind: number }> | null | undefined): RefInfo[] {
+  if (!counts) return [...refs];
+  const key = (r: RefInfo): [number, number] => {
+    const c = counts[r.fullName];
+    return c ? [c.behind, c.ahead] : [Infinity, Infinity];
+  };
+  // Array.prototype.sort is stable, so ties keep their order
+  return refs
+    .map((r) => ({ r, k: key(r) }))
+    .sort((a, b) => a.k[0] - b.k[0] || a.k[1] - b.k[1] || 0)
+    .map((x) => x.r);
+}
+
 // ---------------------------------------------------------------------------
 // Opening a comparison
 // ---------------------------------------------------------------------------
