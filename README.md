@@ -82,7 +82,7 @@ The filter button next to the search box chooses which branches, remote branches
 
 The "Compare" tab compares the branch at the top ("Compare") with the one you pick after the arrow ("Base").
 "From where they branched" (the default) shows only what the branch added since it left the base, like a pull request; "Tip to tip" compares the two latest versions.
-The base starts as the pull request's destination branch, or else the remote's default branch. Pick "No base (just view files)" to browse the files of the branch.
+The base starts as the pull request's destination branch, or else the remote's default branch. Pick "No base (just view files)" to browse the files of the branch. The list of bases shows first the branches that split off nearest the branch.
 The middle list shows the commits only the branch has; click one to see only its changes, and click it again to go back.
 On the left, "Changed Files" and "All Files" switch between the changed files and every file of the branch; `Ctrl+P` searches them by fuzzy match.
 Click a file to see it on the right, double-click to open it in an editor tab (read-only). Right-click offers opening the diff in a tab and opening the version of either branch; with several files selected (`Ctrl` / `Shift`), it opens them all.

@@ -12,6 +12,7 @@ import {
   fetchForCompare,
   knownLineCount,
   leftSha,
+  nearestFirst,
   sideNames,
   openBaseVersion,
   openCompare,
@@ -35,6 +36,7 @@ import { basename, cx, dirname, formatDate, shortSha, statusLabel } from '../uti
 import { fuzzyFilter, type FuzzyMatch } from '../util/fuzzy';
 import { buildTree, flattenTree } from '../util/tree';
 import { CompareDiff } from './CompareDiff';
+import { useAheadBehind } from './dialogs/Dialog';
 import { PrChip, prOf } from './PullRequest';
 import { Button, Empty, Icon, IconButton, MenuButton, MenuItem, PathLabel, Splitter, Spinner, vsContext } from './ui';
 
@@ -267,11 +269,16 @@ function CompareBar() {
 
 function BasePicker() {
   const sel = useCompare((s) => s.sel)!;
-  const refs = useBranchRefs();
+  const targetSha = useCompare((s) => s.result?.target.sha);
+  const all = useBranchRefs();
+  const refs = useMemo(() => all.filter((r) => r.name !== sel.target), [all, sel.target]);
+  // Counted while the comparison is on screen (one for-each-ref), so the list is already in order when it opens
+  const counts = useAheadBehind(targetSha, refs);
+  const ordered = useMemo(() => nearestFirst(refs, counts), [refs, counts]);
   const label = sel.base ?? t('compare.noBase');
   return (
     <MenuButton icon={sel.base ? 'git-branch' : 'file'} label={label} title={t('compare.baseTitle')} direction="down" caret>
-      {(close) => <BaseList refs={refs.filter((r) => r.name !== sel.target)} current={sel.base} close={close} />}
+      {(close) => <BaseList refs={ordered} current={sel.base} close={close} />}
     </MenuButton>
   );
 }
