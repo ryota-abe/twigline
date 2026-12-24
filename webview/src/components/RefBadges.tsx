@@ -1,9 +1,9 @@
 import { useMemo } from 'react';
-import type { RefInfo, RepoSnapshot, StashInfo } from '../../../shared/protocol';
+import type { PullRequestInfo, RefInfo, RepoSnapshot, StashInfo } from '../../../shared/protocol';
 import { checkoutBranch, checkoutRemoteBranch } from '../store/actions';
 import { useStore } from '../store/store';
 import { cx } from '../util/format';
-import { PrChip, prDone, prOf } from './PullRequest';
+import { PrChip, prContext, prDone, prOf } from './PullRequest';
 import { t } from '../i18n';
 import { Icon, vsContext } from './ui';
 
@@ -33,9 +33,24 @@ export function useRefsBySha(snapshot: RepoSnapshot | null): RefsBySha {
 }
 
 /**
+ * Context of the right-click menu of a branch or remote branch. The sidebar and the badges both use it, so they show the same menu.
+ * twiglineIsHead is always set: inside a History row the row has its own (whether the commit is HEAD), which would otherwise apply to the badge
+ */
+export function branchContext(r: RefInfo, { repo, hasRemote, pr }: { repo: string; hasRemote: boolean; pr: PullRequestInfo | undefined }): string {
+  return vsContext(r.kind === 'remote' ? 'branch.remote' : 'branch.local', {
+    repo,
+    ref: r.name,
+    remote: r.remote,
+    twiglineIsHead: !!r.isHead,
+    twiglineHasRemote: hasRemote,
+    ...prContext(pr),
+  });
+}
+
+/**
  * Ref badges (local branches filled, remotes outlined, tags yellow).
  * For a branch with a PR, the PR mark is attached to the right of the badge. A PR on a local branch at the same commit is not repeated on the remote branch.
- * With `menu`, a branch badge has its own right-click menu (badge.local / badge.remote: Open Branch in Browser, Copy Branch Name).
+ * With `menu`, a branch badge has the same right-click menu as the branch in the sidebar (branchContext).
  * In a History row, right-clicking a branch badge shows that menu and the rest of the row keeps showing the commit menu (the badge's context wins over the row's)
  */
 export function RefBadges({ refs, stash, detachedHead, menu }: { refs?: RefInfo[]; stash?: StashInfo; detachedHead?: boolean; menu?: boolean }) {
@@ -64,7 +79,7 @@ export function RefBadges({ refs, stash, detachedHead, menu }: { refs?: RefInfo[
             className={cx('ref', r.kind === 'head' ? 'local' : r.kind, r.isHead && 'is-head', prDone(pr) && 'pr-done', checkable && 'checkable', mark === 'landed' && 'landed')}
             title={checkable ? `${r.fullName}\n${t('checkout.dblClickHint')}` : r.fullName}
             onDoubleClick={checkable ? () => (r.kind === 'remote' ? checkoutRemoteBranch(r) : void checkoutBranch(r)) : undefined}
-            data-vscode-context={menu && r.kind !== 'tag' ? vsContext(r.kind === 'head' ? 'badge.local' : 'badge.remote', { repo, ref: r.name, twiglineHasRemote: hasRemote }) : undefined}
+            data-vscode-context={menu && r.kind !== 'tag' ? branchContext(r, { repo, hasRemote, pr }) : undefined}
           >
             {mark === 'pending' ? (
               <Icon name="loading" spin />
