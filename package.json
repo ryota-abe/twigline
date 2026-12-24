@@ -775,12 +775,12 @@
         },
         {
           "command": "twigline.branch.compare",
-          "when": "webviewId == 'twigline.repository' && webviewSection =~ /^(branch|badge)\\.local$/",
+          "when": "webviewId == 'twigline.repository' && webviewSection == 'branch.local'",
           "group": "4_manage@0"
         },
         {
           "command": "twigline.branch.browseFiles",
-          "when": "webviewId == 'twigline.repository' && webviewSection =~ /^(branch|badge)\\.local$/",
+          "when": "webviewId == 'twigline.repository' && webviewSection == 'branch.local'",
           "group": "4_manage@1"
         },
         {
@@ -805,12 +805,12 @@
         },
         {
           "command": "twigline.branch.openInBrowser",
-          "when": "webviewId == 'twigline.repository' && webviewSection =~ /^(branch|badge)\\.local$/ && twiglineHasRemote",
+          "when": "webviewId == 'twigline.repository' && webviewSection == 'branch.local' && twiglineHasRemote",
           "group": "6_copy@0"
         },
         {
           "command": "twigline.branch.copyName",
-          "when": "webviewId == 'twigline.repository' && webviewSection =~ /^(branch|badge)\\.local$/",
+          "when": "webviewId == 'twigline.repository' && webviewSection == 'branch.local'",
           "group": "6_copy@1"
         },
         {
@@ -830,12 +830,12 @@
         },
         {
           "command": "twigline.remoteBranch.compare",
-          "when": "webviewId == 'twigline.repository' && webviewSection =~ /^(branch|badge)\\.remote$/",
+          "when": "webviewId == 'twigline.repository' && webviewSection == 'branch.remote'",
           "group": "2_integrate@2"
         },
         {
           "command": "twigline.remoteBranch.browseFiles",
-          "when": "webviewId == 'twigline.repository' && webviewSection =~ /^(branch|badge)\\.remote$/",
+          "when": "webviewId == 'twigline.repository' && webviewSection == 'branch.remote'",
           "group": "2_integrate@3"
         },
         {
@@ -855,12 +855,12 @@
         },
         {
           "command": "twigline.remoteBranch.openInBrowser",
-          "when": "webviewId == 'twigline.repository' && webviewSection =~ /^(branch|badge)\\.remote$/",
+          "when": "webviewId == 'twigline.repository' && webviewSection == 'branch.remote'",
           "group": "5_copy@0"
         },
         {
           "command": "twigline.remoteBranch.copyName",
-          "when": "webviewId == 'twigline.repository' && webviewSection =~ /^(branch|badge)\\.remote$/",
+          "when": "webviewId == 'twigline.repository' && webviewSection == 'branch.remote'",
           "group": "5_copy@1"
         },
         {

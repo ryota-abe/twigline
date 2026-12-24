@@ -7,7 +7,8 @@ import { cx } from '../util/format';
 import { matchesFilter, parseFilter } from '../util/sidebarFilter';
 import { buildTree, flattenTree, type TreeNode } from '../util/tree';
 import { scrollToIndex } from './History';
-import { PrChip, PrNotice, prContext, prDone, prOf } from './PullRequest';
+import { PrChip, PrNotice, prDone, prOf } from './PullRequest';
+import { branchContext } from './RefBadges';
 import { Icon, IconButton, vsContext } from './ui';
 
 // Sidebar on the left: branches, tags, remotes, stashes and submodules.
@@ -28,6 +29,7 @@ export function Sidebar() {
   const [filterText, setFilterText] = useState('');
   if (!snapshot) return <aside className="sidebar" />;
 
+  const hasRemote = snapshot.remotes.length > 0;
   const terms = parseFilter(filterText);
   const filtering = terms.length > 0;
   const keep = <T,>(items: T[], nameOf: (item: T) => string) => (filtering ? items.filter((i) => matchesFilter(nameOf(i), terms)) : items);
@@ -96,7 +98,7 @@ export function Sidebar() {
               </>
             );
           }}
-          context={(r) => vsContext('branch.local', { repo, ref: r.name, twiglineIsHead: !!r.isHead, twiglineHasRemote: snapshot.remotes.length > 0, ...prContext(prOf(prs, r)) })}
+          context={(r) => branchContext(r, { repo, hasRemote, pr: prOf(prs, r) })}
           itemClass={(r) => (checkout?.phase === 'landed' && checkout.name === r.name ? 'landed' : undefined)}
           hint={(r) => (r.isHead ? undefined : t('checkout.dblClickHint'))}
           onClick={(r) => void revealSha(r.sha)}
@@ -182,7 +184,7 @@ export function Sidebar() {
                         </>
                       );
                     }}
-                    context={(r) => vsContext('branch.remote', { repo, ref: r.name, remote: rm.name, ...prContext(prOf(prs, r)) })}
+                    context={(r) => branchContext(r, { repo, hasRemote, pr: prOf(prs, r) })}
                     onClick={(r) => void revealSha(r.sha)}
                     hint={() => t('checkout.dblClickHint')}
                     onDoubleClick={checkoutRemoteBranch}
