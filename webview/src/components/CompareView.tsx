@@ -678,7 +678,7 @@ function RightPane() {
   );
 }
 
-/** Opening the file in an editor tab: the diff, the version of the branch, or the version of the base, each a short button */
+/** Opening the file in an editor tab: the diff, then the version of the base and the version of the branch in the left / right order of the diff, each a short button */
 function OpenButtons({ path, file }: { path: string; file: ChangedFile | undefined }) {
   const left = useCompare((s) => leftSha(s));
   const names = sideNames({
@@ -697,11 +697,11 @@ function OpenButtons({ path, file }: { path: string; file: ChangedFile | undefin
       <Button small icon="diff" title={t('compare.openDiff')} onClick={() => openDiffTab(path)}>
         {t('compare.openDiff.short')}
       </Button>
-      <Button small className="ghost" icon="go-to-file" title={t('compare.openVersionOf', names.target)} disabled={file?.status === 'D'} onClick={() => openTargetVersion(path)}>
-        <span className="open-btn-name">{names.target || t('compare.openTarget.short')}</span>
-      </Button>
       <Button small className="ghost" icon="go-to-file" title={baseTitle} disabled={!left || !file || file.status === 'A'} onClick={() => openBaseVersion(path)}>
         <span className="open-btn-name">{names.base ?? t('compare.openBase.short')}</span>
+      </Button>
+      <Button small className="ghost" icon="go-to-file" title={t('compare.openVersionOf', names.target)} disabled={file?.status === 'D'} onClick={() => openTargetVersion(path)}>
+        <span className="open-btn-name">{names.target || t('compare.openTarget.short')}</span>
       </Button>
     </span>
   );

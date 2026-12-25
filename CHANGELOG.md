@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Compare tab: the two buttons above the diff that open the file as it is on either side are in the order of the diff, the base on the left and the branch on the right. Before, they were the other way around
+
 ## 1.8.2
 
 - The right-click menu of a branch name in history and in the commit details is now the same as in the sidebar: check out, merge, rebase, pull, push, rename, delete, pull requests and the rest. Before, it had only "Compare This Branch", "Browse Files of This Branch", "Open Branch in Browser" and "Copy Branch Name"
