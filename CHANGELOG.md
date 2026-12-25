@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.8.3
 
 - Compare tab: the two buttons above the diff that open the file as it is on either side are in the order of the diff, the base on the left and the branch on the right. Before, they were the other way around
 
